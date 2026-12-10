@@ -64,7 +64,7 @@ p { max-width: 68ch; }
 .band { background: var(--navy); color: #fff; padding: 1.5rem 0 1.6rem; }
 .band h1 { color: #fff; font-size: 2rem; font-weight: 700; margin: 0 0 0.4rem; }
 .band a { color: #fff; }
-.band .sub { font-size: 0.9375rem; line-height: 1.45; }
+.band .sub { font-size: 0.9375rem; line-height: 1.45; color: #fff; margin-top: 0; }
 .band .sub b { text-transform: uppercase; letter-spacing: 0.02em; font-size: 0.875rem; }
 .band .back { display: inline-block; font-size: 0.9375rem; margin-bottom: 0.6rem; }
 .search-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 0 0; align-items: end; }
