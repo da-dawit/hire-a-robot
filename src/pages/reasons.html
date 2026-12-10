@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import quote %}
+{% set title = 'Why robots weren’t hired' %}
+{% block before %}
+<nav class="govuk-breadcrumbs" aria-label="Breadcrumb">
+  <ol class="govuk-breadcrumbs__list">
+    <li class="govuk-breadcrumbs__list-item"><a class="govuk-breadcrumbs__link" href="index.html">Hire-a-Robot</a></li>
+    <li class="govuk-breadcrumbs__list-item">Why robots weren’t hired</li>
+  </ol>
+</nav>
+{% endblock %}
+{% block main %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl">Why robots weren’t hired</h1>
+    <p class="govuk-body-l">Every time residents turn a robot down, they say why. The reasons are published here so robot makers can see what people need robots to do better.</p>
+
+    <h2 class="govuk-heading-l">Decisions in this prototype</h2>
+    <div id="decisions"></div>
+
+    <h2 class="govuk-heading-l govuk-!-margin-top-9">What people said before this service</h2>
+    <p class="govuk-body">We read {{ research.total }} public comments and interview quotes about robots in public places in China, many of them in Shenzhen, from 2016 to 2026. We coded each one by hand for what it complained about. One comment can make more than one complaint.</p>
+    {% set maxn = research.codes | map(attribute='n') | max %}
+    <table class="govuk-table">
+      <caption class="govuk-table__caption govuk-table__caption--s">Complaints in {{ research.total }} public comments and interview quotes</caption>
+      <thead class="govuk-table__head">
+        <tr class="govuk-table__row">
+          <th scope="col" class="govuk-table__header">What people said</th>
+          <th scope="col" class="govuk-table__header govuk-table__header--numeric">Comments</th>
+          <th scope="col" class="govuk-table__header site-bar-cell"><span class="govuk-visually-hidden">Share</span></th>
+        </tr>
+      </thead>
+      <tbody class="govuk-table__body">
+        {% for c in research.codes %}
+        <tr class="govuk-table__row">
+          <td class="govuk-table__cell">{{ c.label }}</td>
+          <td class="govuk-table__cell govuk-table__cell--numeric">{{ c.n }}</td>
+          <td class="govuk-table__cell"><span class="site-meter"><i style="width:{{ (100 * c.n / maxn) | round(1) }}%"></i></span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h3 class="govuk-heading-m">In their words</h3>
+    {% for c in research.codes[:5] %}
+    <h4 class="govuk-heading-s govuk-!-margin-bottom-2">{{ c.label }}</h4>
+    {{ quote(c.eg, 's') }}
+    {% endfor %}
+
+    <details class="govuk-details">
+      <summary class="govuk-details__summary"><span class="govuk-details__summary-text">How we counted</span></summary>
+      <div class="govuk-details__text">
+        <p class="govuk-body">106 online comments (forums, video sites and news comment sections) and 50 quotes from published interviews and news reports, translated into English. Usernames were removed. We coded every comment by hand. This is not a representative sample: people who comment online may be more critical than most.</p>
+      </div>
+    </details>
+  </div>
+  <div class="govuk-grid-column-one-third">
+    <aside class="site-aside">
+      <h2 class="govuk-heading-s">Robot makers</h2>
+      <p class="govuk-body-s">If your robot wasn’t hired, the reasons above are what residents asked you to fix. You can apply again for the next round.</p>
+      <p class="govuk-body-s"><a class="govuk-link" href="apply.html">Apply for a job with your robot</a></p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

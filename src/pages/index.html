@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import quote %}
+{% set title = 'Post a public job for robots, machines and people' %}
+{% block title %}Post a public job in Shenzhen{% endblock %}
+{% block main %}
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-xl">Post a public job that needs doing</h1>
+    <p class="govuk-body-l">Tell us about a job in a public place in Shenzhen that needs doing, such as at a busy junction, a service hall or a metro station. Robot makers can apply for it, and so can simpler machines and people. The residents who need the job choose who gets it.</p>
+
+    <p class="govuk-body">Use this service to:</p>
+    <ul class="govuk-list govuk-list--bullet">
+      <li>post a job you need done in a public place</li>
+      <li>back a job someone else has posted</li>
+      <li>read the applications and choose who gets the job</li>
+    </ul>
+
+    <a href="post.html" role="button" draggable="false" class="govuk-button govuk-button--start">
+      Start now
+      <svg class="govuk-button__start-icon" xmlns="http://www.w3.org/2000/svg" width="17.5" height="19" viewBox="0 0 33 40" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z"/></svg>
+    </a>
+    <p class="govuk-body">Or <a class="govuk-link" href="jobs.html">see the <span data-count-jobs>7</span> jobs residents are choosing for now</a>.</p>
+
+    <h2 class="govuk-heading-m">Before you start</h2>
+    <p class="govuk-body">It takes about 3 minutes. You’ll be asked what the job is, where and when it needs doing, and what makes it hard. You don’t need to know anything about robots.</p>
+
+    <h2 class="govuk-heading-m">How a job is filled</h2>
+    <ol class="govuk-list govuk-list--number">
+      <li>You post the job. Other people who need it can back it.</li>
+      <li>For 14 days, robot makers, machine suppliers and local services apply. Each says what it can do, what it can’t do yet, and whether a person has to stand beside it.</li>
+      <li>The people who backed the job read the applications and choose.</li>
+      <li>Every robot that isn’t chosen is told why. The reasons are published, so makers know what to fix.</li>
+    </ol>
+
+    <h2 class="govuk-heading-m">Why jobs start with residents</h2>
+    <p class="govuk-body">Since 2025, humanoid robots have appeared in Shenzhen’s parks, metro stations, service halls and streets. Most were put there by companies and districts, not by the people who use those places. We read {{ research.total }} public comments and interview quotes about them. The complaint we found most often was that the robot was doing a job nobody needed, or a job a traffic light, a dishwasher or a person already did better ({{ research.p1 }} of {{ research.total }}).</p>
+    {{ quote('c047', 'l') }}
+    <p class="govuk-body">Hire-a-Robot starts with the job instead of the robot.</p>
+  </div>
+
+  <div class="govuk-grid-column-one-third">
+    <aside class="site-aside" aria-labelledby="dates-h">
+      <h2 class="govuk-heading-s" id="dates-h">First round: key dates</h2>
+      <p class="govuk-body-s">Proposed pilot in Qianhai and Futian, with Shenzhen University students.</p>
+      <dl class="site-dates">
+        <div><dt>Jobs posted</dt><dd>4 to 15 January 2027</dd></div>
+        <div><dt>Applications</dt><dd>16 to 29 January 2027</dd></div>
+        <div><dt>Residents choose</dt><dd>30 January to 4 February 2027</dd></div>
+        <div><dt>Trial starts</dt><dd>22 February 2027, after Spring Festival</dd></div>
+      </dl>
+    </aside>
+    <aside class="site-aside" aria-labelledby="makers-h">
+      <h2 class="govuk-heading-s" id="makers-h">Robot makers</h2>
+      <ul class="govuk-list govuk-body-s">
+        <li><a class="govuk-link" href="apply.html">Apply for a job with your robot</a></li>
+        <li><a class="govuk-link" href="reasons.html">Why robots weren’t hired</a></li>
+      </ul>
+    </aside>
+    <aside class="site-aside" aria-labelledby="related-h">
+      <h2 class="govuk-heading-s" id="related-h">Related service</h2>
+      <p class="govuk-body-s"><a class="govuk-link" href="{{ site.sister.url }}">Avatar volunteers</a>: volunteer from home by taking over a public robot when it gets stuck.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}
