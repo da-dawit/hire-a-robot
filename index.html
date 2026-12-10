@@ -1,142 +1,56 @@
 <!DOCTYPE html>
-<html lang="en" class="govuk-template">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Post a public job in Shenzhen – Hire-a-Robot</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Hire-a-Robot: a student prototype for Shenzhen. Residents post the public jobs they need; robots, simpler machines and people apply; residents choose and say why.">
-<meta name="theme-color" content="#8c1d18">
+<title>Hire-a-Robot</title>
+<meta name="description" content="Hire-a-Robot: a student prototype for Shenzhen. Residents post the public jobs they need; robots apply next to simpler machines and people; residents trial them, choose, and tell robot makers why.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/frontend.css">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/tabler.min.css">
+<link rel="stylesheet" href="assets/app.css">
 </head>
-<body class="govuk-template__body" data-page="index">
-<script>document.body.className += ' js-enabled govuk-frontend-supported';</script>
-<a href="#main-content" class="govuk-skip-link">Skip to main content</a>
-
-<div class="site-bar">
-  <div class="govuk-width-container site-bar__inner">
-    <span class="site-bar__title">Public robots in Shenzhen: civic prototypes</span>
-    <ul class="site-bar__list">
-      <li><a href="index.html" aria-current="true">Hire-a-Robot</a></li>
-      <li><a href="https://da-dawit.github.io/avatar-volunteers/">Avatar volunteers</a></li>
-    </ul>
-  </div>
-</div>
-
-<section class="govuk-service-navigation govuk-service-navigation--inverse" aria-label="Service information">
-  <div class="govuk-width-container">
-    <div class="govuk-service-navigation__container">
-      <span class="govuk-service-navigation__service-name">
-        <a href="index.html" class="govuk-service-navigation__link">Hire-a-Robot</a>
-      </span>
-      <nav aria-label="Menu" class="govuk-service-navigation__wrapper">
-        <button type="button" class="govuk-service-navigation__toggle" aria-controls="navigation" aria-expanded="false" hidden>Menu</button>
-        <ul class="govuk-service-navigation__list" id="navigation">
-          <li class="govuk-service-navigation__item"><a class="govuk-service-navigation__link" href="jobs.html">Open jobs</a></li>
-          <li class="govuk-service-navigation__item"><a class="govuk-service-navigation__link" href="post.html">Post a job</a></li>
-          <li class="govuk-service-navigation__item"><a class="govuk-service-navigation__link" href="apply.html">For robot makers</a></li>
-          <li class="govuk-service-navigation__item"><a class="govuk-service-navigation__link" href="reasons.html">Why robots weren’t hired</a></li>
-          <li class="govuk-service-navigation__item"><a class="govuk-service-navigation__link" href="about.html">About</a></li>
+<body>
+<div class="page">
+  <div class="proto-bar">Student prototype.<span class="long"> Quotes are real and linked to their sources; jobs, robots and decisions are examples.</span> <a href="#/about">What is real</a></div>
+  <header class="navbar navbar-expand-md d-print-none site-nav">
+    <div class="container-xl">
+      <button class="navbar-toggler" type="button" aria-controls="nav-menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+      <a href="#/jobs" class="navbar-brand me-md-4"><span class="brand-mark" aria-hidden="true"></span>Hire-a-Robot</a>
+      <div class="navbar-nav flex-row order-md-last">
+        <a href="#/post" class="btn btn-primary"><i data-i="plus"></i><span class="d-none d-sm-inline">Post a job</span></a>
+      </div>
+      <div class="collapse navbar-collapse" id="nav-menu">
+        <ul class="navbar-nav">
+          <li class="nav-item" data-nav="jobs"><a class="nav-link" href="#/jobs"><span class="nav-link-icon"><i data-i="briefcase"></i></span><span class="nav-link-title">Jobs</span></a></li>
+          <li class="nav-item" data-nav="board"><a class="nav-link" href="#/board"><span class="nav-link-icon"><i data-i="layout-kanban"></i></span><span class="nav-link-title">Hiring board</span></a></li>
+          <li class="nav-item" data-nav="makers"><a class="nav-link" href="#/makers"><span class="nav-link-icon"><i data-i="chart-bar"></i></span><span class="nav-link-title">For robot makers</span></a></li>
+          <li class="nav-item" data-nav="about"><a class="nav-link" href="#/about"><span class="nav-link-icon"><i data-i="info-circle"></i></span><span class="nav-link-title">About</span></a></li>
         </ul>
-      </nav>
-    </div>
-  </div>
-</section>
-
-<div class="govuk-width-container">
-  <div class="govuk-phase-banner">
-    <p class="govuk-phase-banner__content">
-      <strong class="govuk-tag govuk-phase-banner__content__tag">Prototype</strong>
-      <span class="govuk-phase-banner__text">A student civic project, not a city service. Quotes are real; jobs, applicants and dates are examples. What you enter stays on this device.</span>
-    </p>
-  </div>
-  <main class="govuk-main-wrapper" id="main-content">
-<div class="govuk-grid-row">
-  <div class="govuk-grid-column-two-thirds">
-    <h1 class="govuk-heading-xl">Post a public job that needs doing</h1>
-    <p class="govuk-body-l">Tell us about a job in a public place in Shenzhen that needs doing, such as at a busy junction, a service hall or a metro station. Robot makers can apply for it, and so can simpler machines and people. The residents who need the job choose who gets it.</p>
-
-    <p class="govuk-body">Use this service to:</p>
-    <ul class="govuk-list govuk-list--bullet">
-      <li>post a job you need done in a public place</li>
-      <li>back a job someone else has posted</li>
-      <li>read the applications and choose who gets the job</li>
-    </ul>
-
-    <a href="post.html" role="button" draggable="false" class="govuk-button govuk-button--start">
-      Start now
-      <svg class="govuk-button__start-icon" xmlns="http://www.w3.org/2000/svg" width="17.5" height="19" viewBox="0 0 33 40" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 0h13l20 20-20 20H0l20-20z"/></svg>
-    </a>
-    <p class="govuk-body">Or <a class="govuk-link" href="jobs.html">see the <span data-count-jobs>7</span> jobs residents are choosing for now</a>.</p>
-
-    <h2 class="govuk-heading-m">Before you start</h2>
-    <p class="govuk-body">It takes about 3 minutes. You’ll be asked what the job is, where and when it needs doing, and what makes it hard. You don’t need to know anything about robots.</p>
-
-    <h2 class="govuk-heading-m">How a job is filled</h2>
-    <ol class="govuk-list govuk-list--number">
-      <li>You post the job. Other people who need it can back it.</li>
-      <li>For 14 days, robot makers, machine suppliers and local services apply. Each says what it can do, what it can’t do yet, and whether a person has to stand beside it.</li>
-      <li>The people who backed the job read the applications and choose.</li>
-      <li>Every robot that isn’t chosen is told why. The reasons are published, so makers know what to fix.</li>
-    </ol>
-
-    <h2 class="govuk-heading-m">Why jobs start with residents</h2>
-    <p class="govuk-body">Since 2025, humanoid robots have appeared in Shenzhen’s parks, metro stations, service halls and streets. Most were put there by companies and districts, not by the people who use those places. We read 156 public comments and interview quotes about them. The complaint we found most often was that the robot was doing a job nobody needed, or a job a traffic light, a dishwasher or a person already did better (80 of 156).</p>
-    <figure class="site-quote site-quote--l">
-  <blockquote class="site-quote__text">“How is this better than traffic lights?”</blockquote>
-  <figcaption class="site-quote__who">YouTube comment, 19 December 2025. <a class="govuk-link" href="https://www.ltaaa.cn/article/48402" rel="noopener">Original, in Chinese</a></figcaption>
-</figure>
-
-    <p class="govuk-body">Hire-a-Robot starts with the job instead of the robot.</p>
-  </div>
-
-  <div class="govuk-grid-column-one-third">
-    <aside class="site-aside" aria-labelledby="dates-h">
-      <h2 class="govuk-heading-s" id="dates-h">First round: key dates</h2>
-      <p class="govuk-body-s">Proposed pilot in Qianhai and Futian, with Shenzhen University students.</p>
-      <dl class="site-dates">
-        <div><dt>Jobs posted</dt><dd>4 to 15 January 2027</dd></div>
-        <div><dt>Applications</dt><dd>16 to 29 January 2027</dd></div>
-        <div><dt>Residents choose</dt><dd>30 January to 4 February 2027</dd></div>
-        <div><dt>Trial starts</dt><dd>22 February 2027, after Spring Festival</dd></div>
-      </dl>
-    </aside>
-    <aside class="site-aside" aria-labelledby="makers-h">
-      <h2 class="govuk-heading-s" id="makers-h">Robot makers</h2>
-      <ul class="govuk-list govuk-body-s">
-        <li><a class="govuk-link" href="apply.html">Apply for a job with your robot</a></li>
-        <li><a class="govuk-link" href="reasons.html">Why robots weren’t hired</a></li>
-      </ul>
-    </aside>
-    <aside class="site-aside" aria-labelledby="related-h">
-      <h2 class="govuk-heading-s" id="related-h">Related service</h2>
-      <p class="govuk-body-s"><a class="govuk-link" href="https://da-dawit.github.io/avatar-volunteers/">Avatar volunteers</a>: volunteer from home by taking over a public robot when it gets stuck.</p>
-    </aside>
-  </div>
-</div>
-  </main>
-</div>
-
-<footer class="govuk-footer">
-  <div class="govuk-width-container">
-    <div class="govuk-footer__meta">
-      <div class="govuk-footer__meta-item govuk-footer__meta-item--grow">
-        <h2 class="govuk-visually-hidden">Support links</h2>
-        <ul class="govuk-footer__inline-list">
-          <li class="govuk-footer__inline-list-item"><a class="govuk-footer__link" href="about.html">About this prototype</a></li>
-          <li class="govuk-footer__inline-list-item"><a class="govuk-footer__link" href="about.html#sources">Sources</a></li>
-          <li class="govuk-footer__inline-list-item"><a class="govuk-footer__link" href="https://da-dawit.github.io/avatar-volunteers/">Avatar volunteers</a></li>
-          <li class="govuk-footer__inline-list-item"><a class="govuk-footer__link" href="#" data-reset>Clear what I entered</a></li>
-        </ul>
-        <div class="govuk-footer__meta-custom">
-          Hire-a-Robot is a student prototype from the Taejae University civic course with Shenzhen University, December 2026. It is not run by, or connected to, any government or robot company.
-        </div>
-        <p class="govuk-body-s site-credit">Built with <a class="govuk-footer__link" href="https://github.com/alphagov/govuk-frontend">GOV.UK Frontend</a> (MIT licence), following the open-source <a class="govuk-footer__link" href="https://github.com/DFE-Digital/apply-for-teacher-training">Apply for teacher training</a> service. No GOV.UK branding is used. <a class="govuk-footer__link" href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>.</p>
       </div>
     </div>
+  </header>
+  <div class="page-wrapper">
+    <main class="page-body" id="view" tabindex="-1"></main>
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-xl">
+        <div class="row align-items-center gy-2">
+          <div class="col-lg">Hire-a-Robot is a student prototype from the Taejae University civic course with Shenzhen University, December 2026. It is not connected to any government or robot company.</div>
+          <div class="col-lg-auto">
+            <ul class="list-inline list-inline-dots mb-0">
+              <li class="list-inline-item"><a href="https://da-dawit.github.io/avatar-volunteers/" class="link-secondary">Avatar volunteers</a></li>
+              <li class="list-inline-item"><a href="https://github.com/da-dawit/hire-a-robot" class="link-secondary">Code</a></li>
+              <li class="list-inline-item"><a href="#" class="link-secondary" data-reset>Reset demo</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
   </div>
-</footer>
+</div>
+<div id="modal-root"></div>
+<div class="toast-stack" id="toasts" aria-live="polite"></div>
+<script src="assets/icons.js"></script>
 <script src="assets/research.js"></script>
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
