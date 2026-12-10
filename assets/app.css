@@ -229,3 +229,41 @@ p { max-width: 68ch; }
 .need-q .usa-radio { display: inline-block; margin-right: 1.75rem; }
 .need-q .usa-fieldset { margin: 0; }
 .trial { font-size: 0.9375rem; }
+
+/* ---------- tests, evidence and the place ---------- */
+.cond { border-top: 1px solid var(--line); padding-top: 0.25rem; margin-top: 1rem; }
+.cond h3 { margin-top: 0.75rem; }
+.cond dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.5rem 1rem; margin: 0.5rem 0 0; }
+.cond dt { font-weight: 700; font-size: 0.9375rem; color: var(--muted); }
+.cond dd { margin: 0; }
+.cond dd .usa-list { margin: 0; }
+@media (max-width: 639px) { .cond dl { grid-template-columns: 1fr; gap: 0.15rem; } .cond dd { margin-bottom: 0.5rem; } }
+.test { background: #e7f6f8; border-left: 4px solid #00bde3; padding: 0.6rem 0.9rem; margin: 0.5rem 0 0.75rem; max-width: none; }
+.test span { display: block; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-bottom: 0.1rem; }
+.test-q { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 1.5rem; }
+.test-q:first-of-type { margin-top: 1rem; }
+.test-q h3 { font-size: 1.25rem; margin: 0.75rem 0 0.25rem; }
+.test-q > .usa-hint:last-child { margin-top: 1rem; font-size: 0.9375rem; }
+.test-q .usa-input-group { max-width: 24rem; }
+.usa-input-suffix { white-space: nowrap; }
+.rate-in { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.rate-in .usa-form-group { margin-top: 0.5rem; }
+.rate-in .usa-form-group:first-child .usa-input { max-width: 8rem; }
+.form-sub { font-size: 1.25rem; margin: 2.5rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.form-sub + .usa-hint { margin-top: 0.25rem; }
+.file-in { display: block; margin-top: 0.5rem; padding: 0.75rem; border: 1px dashed #a9aeb1; background: #f9f9f9; width: 100%; max-width: 32rem; font: inherit; font-size: 0.9375rem; }
+.upl-now { margin: 0.5rem 0 0; font-size: 0.9375rem; background: #ecf3ec; border-left: 4px solid var(--green); padding: 0.4rem 0.75rem; }
+.facts-table th { width: 12rem; font-weight: 700; }
+.photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; margin-top: 0.5rem; }
+.photo { margin: 0; }
+.photo img, .photo video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #dfe1e2; border-radius: 2px; }
+.photo figcaption { font-size: 0.8125rem; color: var(--muted); margin-top: 0.35rem; line-height: 1.4; }
+.add-ph { margin-top: 1.5rem; padding-top: 0.25rem; border-top: 1px solid var(--line); }
+.add-ph .usa-button { margin-top: 0.75rem; }
+.compare .goal, .res-m .goal { display: block; font-weight: 400; font-size: 0.8125rem; color: var(--muted); margin-top: 0.2rem; }
+.compare .res { font-size: 1rem; margin-top: 0.15rem; }
+.compare .where, .res-m .where { font-size: 0.8125rem; color: var(--muted); margin-top: 0.15rem; }
+.compare video, .app-card video { display: block; width: 100%; max-height: 14rem; background: #000; margin-bottom: 0.4rem; }
+.facts { font-size: 0.875rem; line-height: 1.45; }
+.res-m { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.res-m:first-of-type { border-top: 0; }
