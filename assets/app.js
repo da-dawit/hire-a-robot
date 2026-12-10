@@ -326,7 +326,7 @@
             <li>Each result is marked: meets, partly meets or does not meet the test.</li>
             <li>Residents see where it was tested: a lab, a similar place or a real job.</li>
             <li>The strongest work a 5-day trial shift on the real job.</li>
-            <li>Residents select one. Everyone else is told why, on <a href="#/makers">For robot makers</a>.</li>
+            <li>Residents select one. Everyone else is told why, on <a href="#/makers">What residents want</a>.</li>
           </ul>
         </section>
         <section class="card" id="s-apply"><h2>How to apply</h2>
@@ -557,11 +557,22 @@
     ? `<dl class="tests-dl">${j.needs.map(k => `<dt>${esc(capL(k))}</dt><dd>${esc(testOf(j, k).test)}</dd>`).join('')}</dl>` : '<p>No special conditions.</p>'}
     <h3>Done well means</h3><p>${esc(j.success || 'Not given.')}</p></div>`;
 
+  V.reviewAll = () => {
+    const js = jobs().slice().sort((a, b) => apps(b).length - apps(a).length);
+    const onTrial = j => apps(j).filter(a => stage(a) === 'trial').length;
+    view.innerHTML = `<div class="wrap">${pageHead('Review applicants', 'Jobs posted by residents. Choose one to see its applicants.')}
+      ${flashHTML()}
+      <div class="card margin-top-3"><table class="usa-table usa-table--borderless usa-table--stacked shortlist"><thead><tr><th scope="col">Job</th><th scope="col">Applicants</th><th scope="col">On a trial shift</th><th scope="col">Status</th></tr></thead>
+        <tbody>${js.map(j => `<tr><th scope="row" data-label="Job"><a href="#/jobs/${enc(j.id)}/review">${esc(j.title)}</a><span class="sub">${esc(j.place || district(j))}</span></th>
+          <td data-label="Applicants">${apps(j).length}</td><td data-label="On a trial shift">${onTrial(j) || '—'}</td><td data-label="Status">${statusTag(j)}</td></tr>`).join('')}</tbody></table></div>
+      <p><a class="usa-button usa-button--outline" href="#/post">Post a job</a></p></div>`;
+  };
+
   V.review = id => {
     const j = job(id); if (!j) return notFound();
     const as = apps(j);
     const met = a => { const t = tally(j, a); return `<b>${t.yes} of ${j.needs.length}</b>${t.partly ? `<span class="sub">Partly: ${t.partly}</span>` : ''}`; };
-    view.innerHTML = `<div class="wrap">${pageHead('Review applicants', `<a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a>`, `<a href="#/">Search jobs</a> › Review applicants`)}
+    view.innerHTML = `<div class="wrap">${pageHead(esc(j.title), `${esc(j.place || district(j))} · <a href="#/jobs/${enc(j.id)}">View the job</a>`, `<a href="#/review">Review applicants</a>`)}
       ${flashHTML()}
       <div class="layout"><div class="main"><div class="card"><h2>${plural(as.length, 'applicant', 'applicants')}</h2>
         ${as.length ? `<table class="usa-table usa-table--borderless usa-table--stacked shortlist"><thead><tr><th scope="col">Applicant</th><th scope="col">Tests met</th><th scope="col">Tested in</th><th scope="col">Trial shift</th><th scope="col">Status</th></tr></thead>
@@ -587,7 +598,7 @@
     };
     const limit = esc(a.limit) + srcLine(a) + (a.volunteer ? '<span class="src">See <a href="#/volunteer">Volunteer</a></span>' : '');
     view.innerHTML = `<div class="wrap">${pageHead(esc(a.name), `${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}${a.applied ? ` · Applied ${nice(a.applied)}` : ''}`,
-      `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a> › <a href="${base}">Review applicants</a> › ${esc(a.name)}`)}
+      `<a href="#/review">Review applicants</a> › <a href="${base}">${esc(j.title)}</a> › ${esc(a.name)}`)}
       ${flashHTML()}
       <div class="layout"><div class="main">
         <section class="card"><h2>In plain words</h2><p>${esc(a.about || 'Not given.')}</p></section>
@@ -611,8 +622,8 @@
   V.notSelected = (id, appId) => {
     const j = job(id), a = j && apps(j).find(x => x.id === appId); if (!a) return notFound();
     const prev = S.declines[a.id];
-    view.innerHTML = `<div class="wrap">${pageHead(`Why was ${esc(a.name)} not selected?`, `For “${esc(j.title)}”. Your reasons are sent to ${esc(whoFor(a))}${a.kind === 'robot' ? ', and added to what robot makers see on For robot makers' : ''}.`,
-      `<a href="#/jobs/${enc(j.id)}/review">Review applicants</a> › Not selected`)}
+    view.innerHTML = `<div class="wrap">${pageHead(`Why was ${esc(a.name)} not selected?`, `For “${esc(j.title)}”. Your reasons are sent to ${esc(whoFor(a))}${a.kind === 'robot' ? ', and shown to robot makers on What residents want' : ''}.`,
+      `<a href="#/review">Review applicants</a> › <a href="#/jobs/${enc(j.id)}/review">${esc(j.title)}</a> › Not selected`)}
       <div class="card form-card margin-top-3"><div id="errs"></div><form id="nf" novalidate>
         ${checks('reason', 'Reasons', D.reasons.map(r => [r.id, r.text]), prev ? prev.reasons : [], 'Select all that apply.')}
         ${field('note', 'Message to the maker (optional)', area('note', prev ? prev.note : ''), 'For example: it stopped working every time it rained.')}
@@ -622,7 +633,7 @@
       e.preventDefault(); const f = e.target, rs = vals(f, 'reason');
       if (showErrors($('#errs'), f, rs.length ? [] : [['reason', 'Select at least one reason, so the maker knows what to fix']])) return;
       S.stages[a.id] = 'declined'; S.declines[a.id] = {reasons: rs, note: val(f, 'note'), at: today()}; save();
-      say('success', '', `${esc(a.name)} was not selected. Your reasons were sent to ${esc(whoFor(a))}.${a.kind === 'robot' ? ' Robot makers can now read them on <a href="#/makers">For robot makers</a>.' : ''}`);
+      say('success', '', `${esc(a.name)} was not selected. Your reasons were sent to ${esc(whoFor(a))}.${a.kind === 'robot' ? ' Robot makers can now read them on <a href="#/makers">What residents want</a>.' : ''}`);
       location.hash = `#/jobs/${enc(j.id)}/review`;
     });
   };
@@ -630,7 +641,7 @@
   V.select = (id, appId) => {
     const j = job(id), a = j && apps(j).find(x => x.id === appId); if (!a) return notFound();
     const cur = hiredApp(j), t = S.trials[a.id] ? trial(j, a) : null;
-    view.innerHTML = `<div class="wrap">${pageHead(`Select ${esc(a.name)} for this job?`, `For “${esc(j.title)}”.`, `<a href="#/jobs/${enc(j.id)}/review">Review applicants</a> › Select`)}
+    view.innerHTML = `<div class="wrap">${pageHead(`Select ${esc(a.name)} for this job?`, `For “${esc(j.title)}”.`, `<a href="#/review">Review applicants</a> › <a href="#/jobs/${enc(j.id)}/review">${esc(j.title)}</a> › Select`)}
       <div class="card form-card margin-top-3">
         <table class="usa-table usa-table--borderless check-table"><tbody>
           ${checkRow('Applicant', `${esc(a.name)} (${KIND[a.kind]})`)}${checkRow('Conditions of the job', tallyText(j, a))}
@@ -684,7 +695,7 @@
     const rn = {}; declined.forEach(x => S.declines[x.a.id].reasons.forEach(r => { rn[r] = (rn[r] || 0) + 1; }));
     const rs = Object.keys(rn).sort((a, b) => rn[b] - rn[a]);
     const short = t => t.length > 150 ? `${t.slice(0, 147).replace(/\s+\S*$/, '')}…` : t;
-    view.innerHTML = `<div class="wrap">${pageHead('For robot makers', `What residents ask for, and why robots were not selected. From ${R.total} public comments and every decision on this site.`)}
+    view.innerHTML = `<div class="wrap">${pageHead('What residents want', `The jobs and tests residents ask for, and why robots were not selected. From ${R.total} public comments and every decision on this site.`)}
       <div class="layout"><div class="main">
         <section class="card"><h2>Jobs residents are asking for</h2><div class="table-wrap"><table class="usa-table usa-table--borderless">
           <thead><tr><th scope="col">Job</th><th scope="col">District</th><th scope="col" class="num">Residents asking</th><th scope="col" class="num">Applicants</th><th scope="col">Status</th></tr></thead>
@@ -799,7 +810,7 @@
       return e;
     };
     const render = () => {
-      view.innerHTML = `<div class="wrap">${pageHead('Post a job', 'Ask for a job that needs doing in a public place near you. Robots, simpler machines and people can apply, and residents choose.', '<a href="#/">Search jobs</a> › Post a job')}
+      view.innerHTML = `<div class="wrap">${pageHead('Post a job', 'Ask for a job that needs doing in a public place near you. Robots, simpler machines and people can apply, and residents choose.')}
         <div class="card form-card margin-top-3">${steps(LAB, pd.step)}<div id="errs"></div>
           <form id="pf" novalidate>${body()}<div class="form-actions"><button type="submit" class="usa-button">${pd.step < LAST ? 'Save and continue' : 'Post job'}</button>${pd.step ? '<button type="button" class="usa-button usa-button--outline" id="prev">Back</button>' : ''}<a href="#/">Cancel</a></div></form>
         </div></div>`;
@@ -822,7 +833,7 @@
           needs: pd.needs, lv, site: placeFacts(pd), success: pd.success, helps: pd.helps, apps: [], mine: true};
         if (pd.photos.length) S.photos[j.id] = pd.photos.map(p => Object.assign({at: t}, p));
         S.posted.unshift(j); save(); pd = null;
-        view.innerHTML = `<div class="wrap">${pageHead('Job posted', '', '<a href="#/">Search jobs</a> › Post a job')}
+        view.innerHTML = `<div class="wrap">${pageHead('Job posted', '', '<a href="#/post">Post a job</a>')}
           <div class="card form-card margin-top-2">${alertBox('success', 'Your job is now open for applications', `${esc(j.title)}. Reference ${esc(j.ref)}. Applications close on ${nice(j.closes)}.`)}
           <h2 class="margin-top-3">What happens next</h2>
           <ol class="usa-process-list margin-top-2">
@@ -932,6 +943,7 @@
     let nav = 'jobs';
     if (!h[0] || (h[0] === 'jobs' && !h[1])) V.search();
     else if (h[0] === 'jobs') {
+      if (h[2] === 'review' || h[2] === 'compare') nav = 'review';
       if (h[2] === 'apply') V.apply(h[1]);
       else if (h[2] === 'review' && h[4] === 'not-selected') V.notSelected(h[1], h[3]);
       else if (h[2] === 'review' && h[4] === 'select') V.select(h[1], h[3]);
@@ -940,6 +952,7 @@
       else V.job(h[1]);
     } else if (h[0] === 'apply') { location.replace(h[1] ? `#/jobs/${enc(h[1])}/apply` : '#/'); return; }
     else if (h[0] === 'board') { location.replace('#/applications'); return; }
+    else if (h[0] === 'review') { nav = 'review'; V.reviewAll(); }
     else if (h[0] === 'volunteer') { nav = 'volunteer'; if (h[1]) V.volSignup(h[1]); else V.volunteer(); }
     else if (['post', 'applications', 'makers', 'about'].includes(h[0])) { nav = h[0]; V[h[0]](); }
     else notFound();

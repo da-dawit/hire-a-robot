@@ -31,12 +31,18 @@
       <a class="wordmark" href="#/">Hire-a-Robot</a>
       <button type="button" class="menu-btn" aria-expanded="false" aria-controls="top-nav">Menu</button>
       <nav class="top-nav" id="top-nav" aria-label="Main">
-        <a href="#/" data-nav="jobs">Search jobs</a>
-        <a href="#/post" data-nav="post">Post a job</a>
-        <a href="#/applications" data-nav="applications">My applications</a>
-        <a href="#/makers" data-nav="makers">For robot makers</a>
-        <a href="#/volunteer" data-nav="volunteer">Volunteer</a>
-        <a href="#/about" data-nav="about">About</a>
+        <div class="nav-group" role="group" aria-labelledby="nh-need">
+          <span class="nav-head" id="nh-need">Need a robot</span>
+          <div class="nav-links"><a href="#/post" data-nav="post">Post a job</a><a href="#/review" data-nav="review">Review applicants</a></div>
+        </div>
+        <div class="nav-group" role="group" aria-labelledby="nh-have">
+          <span class="nav-head" id="nh-have">Have a robot</span>
+          <div class="nav-links"><a href="#/" data-nav="jobs">Search jobs</a><a href="#/applications" data-nav="applications">My applications</a><a href="#/makers" data-nav="makers">What residents want</a></div>
+        </div>
+        <div class="nav-group" role="group" aria-labelledby="nh-any">
+          <span class="nav-head" id="nh-any">Anyone</span>
+          <div class="nav-links"><a href="#/volunteer" data-nav="volunteer">Volunteer</a><a href="#/about" data-nav="about">About</a></div>
+        </div>
       </nav>
     </div>
   </header>
@@ -47,7 +53,7 @@
     <div class="wrap">
       <nav class="foot-links" aria-label="Footer">
         <a href="#/about">About Hire-a-Robot</a>
-        <a href="#/makers">For robot makers</a>
+        <a href="#/makers">What residents want</a>
         <a href="#/volunteer">Volunteer</a>
         <a href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>
         <a href="#" data-reset>Reset demo</a>

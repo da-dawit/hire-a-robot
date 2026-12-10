@@ -40,15 +40,22 @@ p { max-width: 68ch; }
 .site-header { background: #fff; border-bottom: 1px solid var(--line); }
 .head-row { display: flex; align-items: center; gap: 1rem; min-height: 4.25rem; flex-wrap: wrap; }
 .wordmark { font-size: 1.75rem; font-weight: 700; color: var(--brand) !important; text-decoration: none; letter-spacing: -0.015em; line-height: 1; }
-.top-nav { margin-left: auto; display: flex; gap: 0.25rem 1.5rem; flex-wrap: wrap; }
-.top-nav a { color: var(--ink) !important; text-decoration: none; font-size: 0.9375rem; padding: 0.4rem 0; border-bottom: 3px solid transparent; }
+.top-nav { margin-left: auto; display: flex; align-items: stretch; padding-top: 0.5rem; }
+.nav-group { padding: 0 1.1rem; border-left: 1px solid var(--line); }
+.nav-group:first-child { padding-left: 0; border-left: 0; }
+.nav-group:last-child { padding-right: 0; }
+.nav-head { display: block; font-size: 0.8125rem; color: var(--muted); line-height: 1.2; }
+.nav-links { display: flex; gap: 0 1.1rem; }
+.top-nav a { color: var(--ink) !important; text-decoration: none; font-size: 0.9375rem; padding: 0.3rem 0 0.4rem; border-bottom: 3px solid transparent; white-space: nowrap; }
 .top-nav a:hover { color: var(--link) !important; text-decoration: underline; }
 .top-nav a.on { font-weight: 700; border-bottom-color: var(--brand); }
 .menu-btn { display: none; margin-left: auto; background: var(--navy); color: #fff; border: 0; border-radius: 0.25rem; padding: 0.45rem 0.9rem; font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .menu-btn { display: inline-block; }
-  .top-nav { display: none; width: 100%; flex-direction: column; gap: 0; padding-bottom: 0.75rem; }
+  .top-nav { display: none; width: 100%; flex-direction: column; gap: 0; padding: 0 0 0.75rem; }
   .top-nav.open { display: flex; }
+  .nav-group, .nav-group:first-child { padding: 0.75rem 0 0; border-left: 0; }
+  .nav-links { flex-direction: column; }
   .top-nav a { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
   .top-nav a.on { border-bottom-color: var(--line); box-shadow: inset 4px 0 0 var(--brand); padding-left: 0.75rem; }
 }

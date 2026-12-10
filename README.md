@@ -10,13 +10,23 @@ Volunteering is now part of this site (`#/volunteer`): local volunteers stand by
 
 ## Pages
 
+The menu has three groups.
+
+**Need a robot** (residents)
+
+- **Post a job** (`#/post`): five steps for residents. What the place is like (with numbers and photos), what makes the job hard, then how hard, in everyday words. Each answer becomes a fixed test, shown as they type.
+- **Review applicants** (`#/review`): every job with its number of applicants. Each job has a shortlist (`#/jobs/<id>/review`) with tests met, where they were tested, the trial shift and status. Each application opens on its own page (`#/jobs/<id>/review/<applicant>`): plain words, test results, video, documents, and the decision (trial shift, select, or not selected with reasons).
+
+**Have a robot** (robot makers)
+
 - **Search jobs** (`#/`): jobs residents asked for, with keyword, district, type and status filters.
 - **Job announcement** (`#/jobs/<id>`): the resident comment the job came from, duties, the place (details with numbers, and photos residents can add), the conditions of the job with their fixed tests, how applicants are evaluated, and the applicants. Residents can add "I need this done too".
 - **Apply** (`#/jobs/<id>/apply`): five steps. A plain-words description (technical words must be explained in brackets), a demonstration video with where it was filmed and whether anyone controlled it, a PDF specification sheet and test reports, then a number for each test, where it was tested and which file shows it.
-- **Review applicants** (`#/jobs/<id>/review`): a shortlist with tests met, where they were tested, the trial shift and status. Each application opens on its own page (`#/jobs/<id>/review/<applicant>`): plain words, test results, video, documents, and the decision (trial shift, select, or not selected with reasons).
 - **My applications** (`#/applications`): an example robot maker's applications, their status, and the reasons they were given.
-- **Post a job** (`#/post`): five steps for residents. What the place is like (with numbers and photos), what makes the job hard, then how hard, in everyday words. Each answer becomes a fixed test, shown as they type.
-- **For robot makers** (`#/makers`): the most-requested jobs, the hardest tests residents have set, why robots were not selected, and what 156 people said.
+- **What residents want** (`#/makers`): the most-requested jobs, the hardest tests residents have set, why robots were not selected, and what 156 people said.
+
+**Anyone**
+
 - **Volunteer** (`#/volunteer`): two local roles and the open tasks for each job, with a sign-up form.
 - **About** (`#/about`)
 
