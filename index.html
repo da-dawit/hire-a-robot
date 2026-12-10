@@ -1,58 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hire-a-Robot</title>
-<meta name="description" content="Hire-a-Robot: a student prototype for Shenzhen. Residents post the public jobs they need; robots apply next to simpler machines and people; residents trial them, choose, and tell robot makers why.">
-<meta name="theme-color" content="#ffffff">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/tabler.min.css">
-<link rel="stylesheet" href="assets/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hire-a-Robot</title>
+  <meta name="description" content="Residents of Shenzhen post the public jobs they need doing. Robots apply next to simpler machines and people, and residents choose. A student prototype.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/uswds/css/uswds.min.css">
+  <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<div class="page">
-  <div class="proto-bar">Student prototype.<span class="long"> Quotes are real and linked to their sources; jobs, robots and decisions are examples.</span> <a href="#/about">What is real</a></div>
-  <header class="navbar navbar-expand-md d-print-none site-nav">
-    <div class="container-xl">
-      <button class="navbar-toggler" type="button" aria-controls="nav-menu" aria-expanded="false" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
-      <a href="#/jobs" class="navbar-brand me-md-4"><span class="brand-mark" aria-hidden="true"></span>Hire-a-Robot</a>
-      <div class="navbar-nav flex-row order-md-last">
-        <a href="#/post" class="btn btn-primary"><i data-i="plus"></i><span class="d-none d-sm-inline">Post a job</span></a>
-      </div>
-      <div class="collapse navbar-collapse" id="nav-menu">
-        <ul class="navbar-nav">
-          <li class="nav-item" data-nav="jobs"><a class="nav-link" href="#/jobs"><span class="nav-link-icon"><i data-i="briefcase"></i></span><span class="nav-link-title">Jobs</span></a></li>
-          <li class="nav-item" data-nav="board"><a class="nav-link" href="#/board"><span class="nav-link-icon"><i data-i="layout-kanban"></i></span><span class="nav-link-title">Hiring board</span></a></li>
-          <li class="nav-item" data-nav="makers"><a class="nav-link" href="#/makers"><span class="nav-link-icon"><i data-i="chart-bar"></i></span><span class="nav-link-title">For robot makers</span></a></li>
-          <li class="nav-item" data-nav="about"><a class="nav-link" href="#/about"><span class="nav-link-icon"><i data-i="info-circle"></i></span><span class="nav-link-title">About</span></a></li>
-        </ul>
+  <a class="usa-skipnav" href="#view">Skip to main content</a>
+
+  <section class="proto" aria-label="About this site">
+    <div class="wrap">
+      <span>A student prototype from Taejae University and Shenzhen University.</span>
+      <button type="button" class="proto-toggle" aria-expanded="false" aria-controls="proto-more">What is real?</button>
+    </div>
+    <div class="proto-more" id="proto-more" hidden>
+      <div class="wrap">
+        <p><b>Real:</b> every quote, with a link to where it was published, and the counts from the 156 comments and interview quotes we coded.</p>
+        <p><b>Examples:</b> the jobs, dates, applicants, ratings, trial results, decisions and the Sample Robotics account.</p>
+        <p><b>Your data:</b> anything you post, send or decide is saved only in this browser. “Reset demo” at the bottom of the page clears it.</p>
       </div>
     </div>
+  </section>
+
+  <header class="site-header">
+    <div class="wrap head-row">
+      <a class="wordmark" href="#/">Hire-a-Robot</a>
+      <button type="button" class="menu-btn" aria-expanded="false" aria-controls="top-nav">Menu</button>
+      <nav class="top-nav" id="top-nav" aria-label="Main">
+        <a href="#/" data-nav="jobs">Search jobs</a>
+        <a href="#/post" data-nav="post">Post a job</a>
+        <a href="#/applications" data-nav="applications">My applications</a>
+        <a href="#/makers" data-nav="makers">For robot makers</a>
+        <a href="#/about" data-nav="about">About</a>
+      </nav>
+    </div>
   </header>
-  <div class="page-wrapper">
-    <main class="page-body" id="view" tabindex="-1"></main>
-    <footer class="footer footer-transparent d-print-none">
-      <div class="container-xl">
-        <div class="row align-items-center gy-2">
-          <div class="col-lg">Hire-a-Robot is a student prototype from the Taejae University civic course with Shenzhen University, December 2026. It is not connected to any government or robot company.</div>
-          <div class="col-lg-auto">
-            <ul class="list-inline list-inline-dots mb-0">
-              <li class="list-inline-item"><a href="https://da-dawit.github.io/avatar-volunteers/" class="link-secondary">Avatar volunteers</a></li>
-              <li class="list-inline-item"><a href="https://github.com/da-dawit/hire-a-robot" class="link-secondary">Code</a></li>
-              <li class="list-inline-item"><a href="#" class="link-secondary" data-reset>Reset demo</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </footer>
-  </div>
-</div>
-<div id="modal-root"></div>
-<div class="toast-stack" id="toasts" aria-live="polite"></div>
-<script src="assets/icons.js"></script>
-<script src="assets/research.js"></script>
-<script src="assets/data.js"></script>
-<script src="assets/app.js"></script>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <nav class="foot-links" aria-label="Footer">
+        <a href="#/about">About Hire-a-Robot</a>
+        <a href="#/makers">For robot makers</a>
+        <a href="https://da-dawit.github.io/avatar-volunteers/">Avatar volunteers</a>
+        <a href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>
+        <a href="#" data-reset>Reset demo</a>
+      </nav>
+      <p class="foot-note">Hire-a-Robot is a student prototype from the Taejae University civic course with Shenzhen University, December 2026. It is not connected to any government or robot company.</p>
+    </div>
+  </footer>
+
+  <script src="assets/research.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>

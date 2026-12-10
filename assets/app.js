@@ -1,568 +1,629 @@
-/* Hire-a-Robot prototype: a small single-page app (hash routes), no dependencies.
+/* Hire-a-Robot prototype. Plain JavaScript with hash routes and no dependencies.
+   Components come from the U.S. Web Design System (assets/uswds); the page layout follows
+   the USAJOBS search, job announcement and application pages.
    Everything people do is saved in this browser only (localStorage). */
-(function () {
+(() => {
   'use strict';
-  var D = window.HAR, R = window.RESEARCH, I = window.ICONS;
-  var KEY = 'hire-a-robot:v2';
-  var view = document.getElementById('view');
-  var MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const D = window.HAR, R = window.RESEARCH;
+  const KEY = 'hire-a-robot:v3';
+  const view = document.getElementById('view');
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // ---------- helpers ----------
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
-  function ic(n, cls) { return '<svg xmlns="http://www.w3.org/2000/svg" class="icon' + (cls ? ' ' + cls : '') + '" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[n] || '') + '</svg>'; }
-  function $(s, r) { return (r || document).querySelector(s); }
-  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  function nice(d) { var m = /(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : (d || ''); }
-  function today() { var t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
-  function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
-  function fillIcons(root) { $$('i[data-i]', root).forEach(function (el) { el.outerHTML = ic(el.getAttribute('data-i')); }); }
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+  const nice = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}` : (s || ''); };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const stepIn = (n, bold) => n === 0 ? 'No one had to step in.'
+    : `Someone had to step in ${bold ? `<b>${plural(n, 'time', 'times')}</b>` : plural(n, 'time', 'times')}.`;
+  const enc = encodeURIComponent;
+  const ICON = {
+    pin: '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>',
+    clock: '<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>'
+  };
+  const icon = n => `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[n]}</svg>`;
 
   // ---------- state ----------
-  function fresh() {
-    var s = JSON.parse(JSON.stringify(D.seed));
-    s.backs = {}; s.posted = []; s.extra = {}; s.n = 0; s.examples = Object.keys(s.stages);
-    return s;
-  }
-  var S;
-  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const fresh = () => Object.assign(JSON.parse(JSON.stringify(D.seed)), {backs: {}, posted: [], extra: {}, n: 0});
+  let S = null;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !S.stages) S = fresh();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
+  let flash = null;
+  const say = (type, heading, text) => { flash = {type, heading, text}; };
+  const alertBox = (type, heading, text) => `<div class="usa-alert usa-alert--${type}${heading ? '' : ' usa-alert--slim'} margin-y-2" role="${type === 'error' ? 'alert' : 'status'}"><div class="usa-alert__body">${heading ? `<h2 class="usa-alert__heading">${heading}</h2>` : ''}<p class="usa-alert__text">${text}</p></div></div>`;
+  const flashHTML = () => { if (!flash) return ''; const f = flash; flash = null; return alertBox(f.type, f.heading, f.text); };
 
   // ---------- model ----------
-  function jobs() { return S.posted.concat(D.jobs); }
-  function job(id) { return jobs().filter(function (j) { return j.id === id; })[0]; }
-  function apps(j) { return j.apps.concat(S.extra[j.id] || []); }
-  function allApps() { var out = []; jobs().forEach(function (j) { apps(j).forEach(function (a) { out.push({j: j, a: a}); }); }); return out; }
-  function stage(a) { return S.stages[a.id] || 'applied'; }
-  function hiredApp(j) { return apps(j).filter(function (a) { return stage(a) === 'hired'; })[0]; }
-  function jobStatus(j) {
-    var h = hiredApp(j);
-    if (h) return {key: 'filled', text: 'Filled'};
-    if (apps(j).some(function (a) { return stage(a) === 'trial'; })) return {key: 'choosing', text: 'Trial shift'};
-    if (apps(j).length) return {key: 'applied', text: 'Comparing'};
-    return {key: 'open', text: 'Open'};
-  }
-  function asked(j) { return (R.related[j.id] || []).length + (S.backs[j.id] || 0) + (j.mine ? 1 : 0); }
-  function match(j, a) {
-    var n = j.needs.length; if (!n) return {pct: 1, yes: 0, n: 0};
-    var yes = 0, part = 0;
-    j.needs.forEach(function (k) { var r = (a.rate || {})[k]; if (r === 'yes') yes++; else if (r === 'partly') part++; });
-    return {pct: (yes + part * 0.5) / n, yes: yes, part: part, n: n};
-  }
-  function trial(j, a) {
-    var no = [], part = [];
-    j.needs.forEach(function (k) { var r = (a.rate || {})[k]; if (r === 'no') no.push(k); else if (r === 'partly') part.push(k); });
-    var m = match(j, a);
-    return {days: Math.round(5 * m.pct), hand: no.length * 3 + part.length, no: no, part: part};
-  }
-  function kindLabel(k) { return {robot: 'Robot', machine: 'Simpler machine', person: 'Person'}[k]; }
-  function kindIcon(k) { return {robot: 'robot', machine: 'settings-automation', person: 'user'}[k]; }
-  function stageLabel(s) { return {applied: 'Applied', trial: 'Trial shift', hired: 'Hired', declined: 'Declined'}[s]; }
-  function reasonText(id) { var r = D.reasons.filter(function (x) { return x.id === id; })[0]; return r ? r.text : id; }
-  function isExample(a) { return (S.examples || []).indexOf(a.id) >= 0; }
+  const jobs = () => S.posted.concat(D.jobs);
+  const job = id => jobs().find(j => j.id === id);
+  const apps = j => j.apps.concat(S.extra[j.id] || []);
+  const allApps = () => jobs().flatMap(j => apps(j).map(a => ({j, a})));
+  const stage = a => S.stages[a.id] || 'applied';
+  const hiredApp = j => apps(j).find(a => stage(a) === 'hired');
+  const isOpen = j => !hiredApp(j);
+  const asked = j => (R.related[j.id] || []).length + (S.backs[j.id] || 0) + (j.mine ? 1 : 0);
+  const jobStatus = j => hiredApp(j) ? {k: 'filled', t: 'Position filled'}
+    : apps(j).some(a => stage(a) === 'trial') ? {k: 'trial', t: 'Trial shifts under way'}
+    : {k: 'open', t: 'Accepting applications'};
+  const district = j => j.area === 'Citywide' ? 'Citywide' : `${j.area} District`;
+  const tally = (j, a) => { const t = {yes: 0, partly: 0, no: 0}; j.needs.forEach(k => { const r = (a.rate || {})[k]; if (r in t) t[r]++; }); return t; };
+  const trial = (j, a) => {
+    const t = tally(j, a), n = j.needs.length || 1;
+    return {days: Math.round(5 * (t.yes + 0.5 * t.partly) / n), hand: t.no * 3 + t.partly,
+      no: j.needs.filter(k => (a.rate || {})[k] === 'no'), part: j.needs.filter(k => (a.rate || {})[k] === 'partly')};
+  };
+  const KIND = {robot: 'Robot', machine: 'Simpler machine', person: 'Person'};
+  const STAGE = {applied: 'Received', trial: 'Trial shift', hired: 'Selected', declined: 'Not selected'};
+  const reasonText = id => (D.reasons.find(r => r.id === id) || {text: id}).text;
+  const capL = k => D.caps[k].label;
+  const whoFor = a => a.maker || (a.kind === 'person' ? 'the applicant' : 'the supplier');
 
-  // ---------- small components ----------
-  function kindAvatar(k, size) { return '<span class="avatar ' + (size || 'avatar-sm') + ' kind-' + k + '" title="' + kindLabel(k) + '">' + ic(kindIcon(k)) + '</span>'; }
-  function stageBadge(s) { return '<span class="badge badge-stage st-' + s + '">' + stageLabel(s) + '</span>'; }
-  function statusBadge(j) { var st = jobStatus(j); return '<span class="badge badge-stage st-' + st.key + '">' + st.text + '</span>'; }
-  function matchBar(j, a) {
-    var m = match(j, a), c = m.pct >= 0.8 ? 'bg-green' : m.pct >= 0.5 ? 'bg-yellow' : 'bg-red';
-    return '<div class="match"><div class="progress"><div class="progress-bar ' + c + '" style="width:' + Math.max(4, m.pct * 100) + '%"></div></div><small>Fully meets ' + m.yes + ' of ' + m.n + ' needs</small></div>';
-  }
-  function rateCell(r) {
-    if (r === 'yes') return '<span class="rate rate-yes">' + ic('check') + 'Yes</span>';
-    if (r === 'partly') return '<span class="rate rate-partly">' + ic('minus') + 'Partly</span>';
-    if (r === 'no') return '<span class="rate rate-no">' + ic('x') + 'No</span>';
-    return '<span class="text-secondary">Not said</span>';
-  }
-  function quote(id, small) {
-    var v = R.quotes[id]; if (!v) return '';
-    var cap = esc(v.who) + (v.outlet ? ', ' + esc(v.outlet) : '') + (v.date ? ' · ' + esc(nice(v.date)) : '') + (v.url ? ' · <a href="' + esc(v.url) + '" target="_blank" rel="noopener">Original (Chinese) ' + ic('external-link') + '</a>' : '');
-    if (small) return '<div class="quote-s"><p>“' + esc(v.text) + '”</p><div class="small text-secondary">' + cap + '</div></div>';
-    return '<figure class="quote"><blockquote>' + esc(v.text) + '</blockquote><figcaption>' + cap + '</figcaption></figure>';
-  }
-  function srcLine(a) {
-    var parts = (a.src || []).map(function (id) {
-      var v = R.quotes[id]; if (!v) return '';
-      var who = esc(v.who) + (v.outlet ? ', ' + esc(v.outlet) : '');
-      return v.url ? '<a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + who + '</a>' : who;
-    }).filter(Boolean);
+  // ---------- small pieces ----------
+  const statusTag = j => { const s = jobStatus(j); return `<span class="tag tag-st st-${s.k}">${s.t}</span>`; };
+  const stageTag = a => `<span class="tag tag-st st-${stage(a)}">${STAGE[stage(a)]}</span>`;
+  const rate = r => r === 'yes' ? '<span class="r-yes">Meets</span>' : r === 'partly' ? '<span class="r-partly">Partly meets</span>'
+    : r === 'no' ? '<span class="r-no">Does not meet</span>' : '<span class="text-base">Not answered</span>';
+  const tallyText = (j, a) => { const t = tally(j, a); return `Meets ${t.yes} of ${j.needs.length}${t.partly ? `, partly meets ${t.partly}` : ''}`; };
+  const when = d => !d ? '' : /^page /.test(d) ? `, on a page dated ${esc(nice(d.slice(5)))}` : `, ${esc(nice(d))}`;
+  const source = v => esc(v.who) + (v.outlet ? `, ${esc(v.outlet)}` : '') + when(v.date) +
+    (v.url ? `. <a href="${esc(v.url)}" target="_blank" rel="noopener">Original (Chinese)</a>` : '');
+  const quote = id => { const v = R.quotes[id]; return v ? `<figure class="quote"><blockquote>“${esc(v.text)}”</blockquote><figcaption>${source(v)}</figcaption></figure>` : ''; };
+  const quoteS = id => { const v = R.quotes[id]; return v ? `<div class="quote-s"><p>“${esc(v.text)}”</p><div class="by">${source(v)}</div></div>` : ''; };
+  const srcLine = a => {
+    const parts = (a.src || []).map(id => R.quotes[id]).filter(Boolean).map(v => {
+      const w = esc(v.who) + (v.outlet ? `, ${esc(v.outlet)}` : '');
+      return v.url ? `<a href="${esc(v.url)}" target="_blank" rel="noopener">${w}</a>` : w;
+    });
     if (a.note) parts.push(esc(a.note));
-    return parts.length ? '<span class="src">Source: ' + parts.join('; ') + '</span>' : '';
-  }
-  function needChips(j) { return j.needs.map(function (k) { var c = D.caps[k]; return '<span class="need">' + ic(c.icon) + esc(c.label) + '</span>'; }).join(''); }
-  function toast(html) {
-    var t = document.createElement('div'); t.className = 'toast-msg'; t.setAttribute('role', 'status'); t.innerHTML = html;
-    var box = $('#toasts'); box.appendChild(t); while (box.children.length > 2) box.firstChild.remove(); setTimeout(function () { t.remove(); }, 5000);
-  }
-  function header(title, lede, crumbs, right) {
-    return '<div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3"><div>' +
-      (crumbs ? '<div class="crumbs">' + crumbs + '</div>' : '') + '<h1 class="page-title-lg">' + title + '</h1>' + (lede ? '<p class="page-lede">' + lede + '</p>' : '') + '</div>' +
-      (right ? '<div>' + right + '</div>' : '') + '</div>';
-  }
-
-  // ---------- modal ----------
-  function modal(html, onReady) {
-    var root = $('#modal-root');
-    root.innerHTML = '<div class="modal show" tabindex="-1" role="dialog" aria-modal="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">' + html + '</div></div></div>';
-    var m = $('.modal', root), last = document.activeElement;
-    function close() { root.innerHTML = ''; document.removeEventListener('keydown', onKey); if (last && last.focus) last.focus(); }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    document.addEventListener('keydown', onKey);
-    m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-close]')) close(); });
-    var f = $('input, textarea, button.btn-primary, button.btn-danger', m); if (f) f.focus();
-    if (onReady) onReady(m, close);
-  }
-  function declineModal(j, a, done) {
-    var m = match(j, a), suggest = [];
-    if (j.needs.some(function (k) { return (a.rate || {})[k] === 'no'; })) suggest.push(j.needs.some(function (k) { return k === 'talk' || k === 'surprise'; }) && ((a.rate || {}).talk === 'no' || (a.rate || {}).surprise === 'no') ? 'unexpected' : 'conditions');
-    if (a.kind === 'robot' && a.person && !/^No one/.test(a.person)) suggest.push('operator');
-    if (m.pct < 0.5 && apps(j).some(function (b) { return b.kind !== 'robot' && match(j, b).pct > m.pct; })) suggest.push('simpler');
-    var prev = S.declines[a.id];
-    var chosen = prev ? prev.reasons : suggest;
-    modal('<div class="modal-header"><h2 class="modal-title h3">Why not ' + esc(a.name) + '?</h2><button type="button" class="btn-close" data-close aria-label="Close"></button></div>' +
-      '<div class="modal-body"><p class="text-secondary mb-3">' + (a.kind === 'robot' ? 'The maker gets these reasons, and they’re added to what robot makers see on <b>For robot makers</b>.' : 'The applicant gets these reasons.') +
-      (suggest.length && !prev ? ' We’ve ticked the ones the comparison suggests.' : '') + '</p>' +
-      '<div class="pick" role="group" aria-label="Reasons">' + D.reasons.map(function (r) {
-        return '<label><input type="checkbox" name="reason" value="' + r.id + '"' + (chosen.indexOf(r.id) >= 0 ? ' checked' : '') + '><span>' + esc(r.text) + '</span></label>';
-      }).join('') + '</div><div class="form-error" id="reason-err" hidden>Pick at least one reason, so the maker knows what to fix.</div>' +
-      '<label class="form-label mt-3" for="dnote">Note to the maker <span class="text-secondary fw-normal">(optional)</span></label><textarea class="form-control" id="dnote" rows="2" placeholder="For example: it stopped every time it rained.">' + esc(prev ? prev.note : '') + '</textarea></div>' +
-      '<div class="modal-footer"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-danger" data-ok>Decline and send reasons</button></div>',
-      function (m, close) {
-        $('[data-ok]', m).addEventListener('click', function () {
-          var rs = $$('input[name=reason]:checked', m).map(function (i) { return i.value; });
-          if (!rs.length) { $('#reason-err', m).hidden = false; return; }
-          S.stages[a.id] = 'declined'; S.declines[a.id] = {reasons: rs, note: $('#dnote', m).value.trim(), at: today()}; save(); close();
-          toast('Declined ' + esc(a.name) + '. Reasons sent' + (a.kind === 'robot' ? ' to the maker. <a href="#/makers">See what makers see</a>' : '.'));
-          done();
-        });
-      });
-  }
-  function hireModal(j, a, done) {
-    var cur = hiredApp(j);
-    modal('<div class="modal-header"><h2 class="modal-title h3">Hire ' + esc(a.name) + '?</h2><button type="button" class="btn-close" data-close aria-label="Close"></button></div>' +
-      '<div class="modal-body"><p class="mb-2">For <b>' + esc(j.title) + '</b>.</p>' + (cur && cur.id !== a.id ? '<p class="text-secondary">This replaces ' + esc(cur.name) + ', who moves back to the trial stage.</p>' : '') +
-      (a.kind === 'robot' ? '<div class="alert alert-info mb-0">' + ic('calendar-event') + ' The maker must report back after 4 weeks: hours worked, failures, and how often a person had to take over.</div>' : '') + '</div>' +
-      '<div class="modal-footer"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn btn-primary" data-ok>' + ic('trophy') + 'Hire</button></div>',
-      function (m, close) {
-        $('[data-ok]', m).addEventListener('click', function () {
-          if (cur && cur.id !== a.id) S.stages[cur.id] = 'trial';
-          S.stages[a.id] = 'hired'; delete S.declines[a.id]; save(); close();
-          toast(esc(a.name) + ' hired for “' + esc(j.title) + '”.'); done();
-        });
-      });
-  }
-  function setStage(j, a, s, done) {
-    if (s === 'declined') return declineModal(j, a, done);
-    if (s === 'hired') return hireModal(j, a, done);
-    S.stages[a.id] = s; if (s !== 'declined') delete S.declines[a.id];
-    if (s === 'applied') delete S.trials[a.id];
-    save(); if (s === 'trial') toast('Invited ' + esc(a.name) + ' to a 5-day trial shift.'); done();
-  }
-
-  // ---------- routes ----------
-  var V = {};
-
-  // Jobs: list + detail, like a job site.
-  var jobsUI = {q: '', cat: 'all', sort: 'asked'};
-  V.jobs = function (id) {
-    var list = jobs();
-    var sel = id ? job(id) : null;
-    view.innerHTML = '<div class="container-xl jobs-page' + (sel ? ' has-sel' : '') + '"><div class="jobs-top">' +
-      header('Jobs Shenzhen residents asked for', 'Every job here starts from a real public comment. Robots apply next to simpler machines and people, and the people who need the job choose.', '', '') +
-      '<ol class="howto" aria-label="How it works"><li><span class="n">1</span>Residents post a job</li><li><span class="n">2</span>Robots, machines and people apply</li><li><span class="n">3</span>The best work a 5-day trial</li><li><span class="n">4</span>Residents choose, and tell makers why</li></ol>' +
-      '<div class="toolbar"><div class="input-icon"><span class="input-icon-addon">' + ic('search') + '</span><input type="search" class="form-control" id="q" placeholder="Search jobs or places" value="' + esc(jobsUI.q) + '" aria-label="Search jobs"></div>' +
-      '<div class="chip-row" role="group" aria-label="Type of work"><button type="button" class="chip' + (jobsUI.cat === 'all' ? ' on' : '') + '" data-cat="all">All</button>' +
-      Object.keys(D.cats).map(function (k) { return '<button type="button" class="chip' + (jobsUI.cat === k ? ' on' : '') + '" data-cat="' + k + '">' + ic(D.cats[k].icon) + esc(D.cats[k].label) + '</button>'; }).join('') + '</div></div></div>' +
-      '<div class="row g-4 jobs-split' + (sel ? ' has-sel' : '') + '"><div class="col-lg-5 list-col"><div class="card"><div class="list-head"><span class="text-secondary small" id="count"></span>' +
-      '<select class="form-select" id="sort" aria-label="Sort jobs"><option value="asked"' + (jobsUI.sort === 'asked' ? ' selected' : '') + '>Most asked for</option><option value="new"' + (jobsUI.sort === 'new' ? ' selected' : '') + '>Newest</option></select></div><div class="job-list" id="list"></div></div></div>' +
-      '<div class="col-lg-7 detail-col"><div id="detail"></div></div></div></div>';
-    function renderList() {
-      var q = jobsUI.q.toLowerCase();
-      var shown = list.filter(function (j) {
-        return (jobsUI.cat === 'all' || j.cat === jobsUI.cat) && (!q || (j.title + ' ' + j.place).toLowerCase().indexOf(q) >= 0);
-      });
-      shown.sort(function (a, b) { return jobsUI.sort === 'new' ? (b.posted || b.ref).localeCompare(a.posted || a.ref) : asked(b) - asked(a); });
-      $('#count').textContent = plural(shown.length, 'job', 'jobs');
-      $('#list').innerHTML = shown.length ? shown.map(function (j) {
-        var as = apps(j), c = D.cats[j.cat] || D.cats.people;
-        return '<a class="job-item' + (sel && sel.id === j.id ? ' on' : '') + '" href="#/jobs/' + encodeURIComponent(j.id) + '"' + (sel && sel.id === j.id ? ' aria-current="true"' : '') + '><div class="d-flex gap-3">' +
-          '<span class="avatar cat-avatar">' + ic(c.icon) + '</span><div class="flex-fill" style="min-width:0">' +
-          '<div class="d-flex justify-content-between align-items-start gap-2"><div class="title">' + esc(j.title) + '</div>' + statusBadge(j) + '</div>' +
-          '<div class="meta">' + esc(j.place) + ' · ' + esc(j.when) + '</div>' +
-          '<div class="foot"><span class="need-icons">' + j.needs.map(function (k) { return '<span title="' + esc(D.caps[k].label) + '">' + ic(D.caps[k].icon) + '</span>'; }).join('') + '</span>' +
-          '<span class="ms-auto">' + ic('users') + ' ' + asked(j) + ' asked</span><span>' + ic('briefcase') + ' ' + as.length + ' applied</span></div>' +
-          '</div></div></a>';
-      }).join('') : '<div class="empty py-5"><p class="empty-title">No jobs match</p><p class="empty-subtitle text-secondary">Try another search or type of work.</p></div>';
-    }
-    function renderDetail() {
-      var j = sel || (window.innerWidth >= 992 ? list[0] : null);
-      if (!j) { $('#detail').innerHTML = ''; return; }
-      if (!sel) $$('.job-item', $('#list')).forEach(function (el, i) { if (el.getAttribute('href') === '#/jobs/' + encodeURIComponent(j.id)) el.classList.add('on'); });
-      var as = apps(j), c = D.cats[j.cat] || D.cats.people;
-      var rel = (R.related[j.id] || []).filter(function (x) { return x !== j.ev; });
-      $('#detail').innerHTML = '<a class="mobile-back d-inline-flex align-items-center gap-1 mb-2" href="#/jobs">' + ic('arrow-left') + 'All jobs</a><div class="card">' +
-        '<div class="card-body"><div class="d-flex gap-3 align-items-start"><span class="avatar avatar-lg cat-avatar d-none d-sm-inline-flex">' + ic(c.icon) + '</span><div class="flex-fill">' +
-        '<div class="text-secondary small">' + esc(j.ref) + ' · ' + esc(c.label) + '</div><h2 class="job-h">' + esc(j.title) + '</h2>' +
-        '<div class="text-secondary">' + ic('map-pin') + ' ' + esc(j.place) + '&nbsp;&nbsp;' + ic('clock') + ' ' + esc(j.when) + '</div></div>' + statusBadge(j) + '</div>' +
-        '<div class="btn-list mt-3">' + (as.length ? '<a class="btn btn-primary" href="#/jobs/' + encodeURIComponent(j.id) + '/compare">' + ic('scale') + 'Compare ' + as.length + ' applicants</a>' : '<a class="btn btn-primary" href="#/apply/' + encodeURIComponent(j.id) + '">' + ic('robot') + 'Apply with your robot</a>') +
-        '<button type="button" class="btn" id="back-job">' + ic('thumb-up') + 'I need this too <span class="badge bg-secondary-lt ms-2">' + asked(j) + '</span></button></div></div>' +
-        '<div class="card-body border-top"><div class="subhead">Why this job exists</div>' +
-        (j.ev ? quote(j.ev) + (rel.length ? '<details class="asked"><summary>' + ic('users') + plural(rel.length, 'more public comment asks', 'more public comments ask') + ' for this</summary>' + rel.map(function (x) { return quote(x, true); }).join('') + '</details>' : '')
-          : '<p class="mb-0">Posted on this device on ' + esc(nice(j.posted)) + (j.helps ? '. It would help: ' + esc(j.helps) : '') + '.</p>') + '</div>' +
-        '<div class="card-body border-top"><div class="row g-3"><div class="col-md-7"><div class="subhead">What the job needs</div>' + (j.needs.length ? needChips(j) : '<span class="text-secondary">Nothing special</span>') + '</div>' +
-        '<div class="col-md-5"><div class="subhead">Done well means</div><p class="mb-0">' + esc(j.success || 'Not given') + '</p></div></div></div>' +
-        '<div class="card-body border-top"><div class="d-flex justify-content-between align-items-center"><div class="subhead mb-0">Applicants</div>' + (as.length ? '<a href="#/jobs/' + encodeURIComponent(j.id) + '/compare" class="small">Compare side by side ' + ic('arrow-right') + '</a>' : '') + '</div>' +
-        (as.length ? as.map(function (a) {
-          return '<a class="app-row" href="#/jobs/' + encodeURIComponent(j.id) + '/compare">' + kindAvatar(a.kind) + '<div class="flex-fill" style="min-width:0"><div class="name">' + esc(a.name) + '</div><div class="small text-secondary">' + kindLabel(a.kind) + (a.mine ? ' · your application' : '') + '</div></div>' + matchBar(j, a) + stageBadge(stage(a)) + '</a>';
-        }).join('') : '<div class="text-secondary mt-2">No applications yet. Robot makers, machine suppliers and local services have 14 days to apply.</div>') +
-        '<div class="small text-secondary mt-3">Robot maker? <a href="#/apply/' + encodeURIComponent(j.id) + '">Apply for this job</a></div></div></div>';
-      $('#back-job').addEventListener('click', function () { S.backs[j.id] = (S.backs[j.id] || 0) + 1; save(); renderList(); renderDetail(); toast('Thanks. ' + asked(j) + ' people now need “' + esc(j.title) + '”.'); });
-    }
-    renderList(); renderDetail();
-    if (sel && window.innerWidth >= 992) { var top = $('#detail').getBoundingClientRect().top; if (top < 0 || top > window.innerHeight * 0.6) $('#detail').scrollIntoView({block: 'start'}); }
-    $('#q').addEventListener('input', function (e) { jobsUI.q = e.target.value; renderList(); });
-    $('#sort').addEventListener('change', function (e) { jobsUI.sort = e.target.value; renderList(); });
-    $$('[data-cat]').forEach(function (b) { b.addEventListener('click', function () { jobsUI.cat = b.getAttribute('data-cat'); $$('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === b); }); renderList(); }); });
+    return parts.length ? `<span class="src">Source: ${parts.join('; ')}</span>` : '';
   };
+  let accN = 0;
+  const accordion = (title, body) => { const id = `acc${++accN}`; return `<div class="usa-accordion usa-accordion--bordered margin-top-2"><h3 class="usa-accordion__heading"><button type="button" class="usa-accordion__button" aria-expanded="false" aria-controls="${id}">${title}</button></h3><div id="${id}" class="usa-accordion__content" hidden>${body}</div></div>`; };
+  const steps = (labels, cur) => `<div class="usa-step-indicator usa-step-indicator--counters-sm" aria-label="Progress"><ol class="usa-step-indicator__segments">${labels.map((l, i) =>
+    `<li class="usa-step-indicator__segment${i < cur ? ' usa-step-indicator__segment--complete' : i === cur ? ' usa-step-indicator__segment--current' : ''}"${i === cur ? ' aria-current="true"' : ''}><span class="usa-step-indicator__segment-label">${l}${i < cur ? ' <span class="usa-sr-only">completed</span>' : i > cur ? ' <span class="usa-sr-only">not completed</span>' : ''}</span></li>`).join('')}</ol>` +
+    `<div class="usa-step-indicator__header"><h2 class="usa-step-indicator__heading"><span class="usa-step-indicator__heading-counter"><span class="usa-sr-only">Step</span><span class="usa-step-indicator__current-step">${cur + 1}</span> <span class="usa-step-indicator__total-steps">of ${labels.length}</span></span><span class="usa-step-indicator__heading-text">${labels[cur]}</span></h2></div></div>`;
+  const pageHead = (title, lede, crumbs) => `<div class="page-head">${crumbs ? `<div class="crumbs">${crumbs}</div>` : ''}<h1>${title}</h1>${lede ? `<p class="lede">${lede}</p>` : ''}</div>`;
 
-  // Compare applicants side by side, run trials, decide.
-  V.compare = function (id) {
-    var j = job(id);
-    if (!j) { view.innerHTML = '<div class="container-xl"><div class="empty"><p class="empty-title">Job not found</p><a href="#/jobs" class="btn">All jobs</a></div></div>'; return; }
-    function render() {
-      var as = apps(j), h = hiredApp(j);
-      function cells(fn) { return as.map(function (a) { return '<td class="' + (h && h.id === a.id ? 'hired-col' : '') + '">' + fn(a) + '</td>'; }).join(''); }
-      function trialCell(a) {
-        if (!S.trials[a.id]) return stage(a) === 'trial' ? '<button type="button" class="btn btn-sm" data-run="' + a.id + '">' + ic('player-play') + 'Run trial</button>' : '<span class="text-secondary small">Not trialled</span>';
-        var t = trial(j, a);
-        return '<div class="trial-box"><div class="d-flex gap-3"><div><div class="big">' + t.days + '/5</div><div class="small text-secondary">days done</div></div><div><div class="big">' + t.hand + '</div><div class="small text-secondary">times a person took over</div></div></div>' +
-          (t.no.length || t.part.length ? '<ul>' + t.no.map(function (k) { return '<li>Couldn’t: ' + esc(D.caps[k].label.toLowerCase()) + '</li>'; }).join('') + t.part.map(function (k) { return '<li>Struggled: ' + esc(D.caps[k].label.toLowerCase()) + '</li>'; }).join('') + '</ul>' : '<div class="small mt-1">No problems.</div>') + '</div>';
+  // form pieces
+  const field = (id, label, input, hint) => `<div class="usa-form-group"><label class="usa-label" for="${id}">${label}</label>${hint ? `<div class="usa-hint">${hint}</div>` : ''}${input}</div>`;
+  const text = (id, v, extra = '') => `<input class="usa-input" id="${id}" name="${id}" type="text" value="${esc(v)}" ${extra}>`;
+  const area = (id, v, rows = 3) => `<textarea class="usa-textarea" id="${id}" name="${id}" rows="${rows}">${esc(v)}</textarea>`;
+  const opt = o => Array.isArray(o) ? o : [o, o];
+  const radios = (name, legend, opts, cur, hint, tile) => `<fieldset class="usa-fieldset usa-form-group"><legend class="usa-legend">${legend}</legend>${hint ? `<div class="usa-hint">${hint}</div>` : ''}` +
+    opts.map((o, i) => { const [v, l, d] = opt(o); return `<div class="usa-radio"><input class="usa-radio__input${tile ? ' usa-radio__input--tile' : ''}" id="${name}-${i}" type="radio" name="${name}" value="${esc(v)}"${cur === v ? ' checked' : ''}><label class="usa-radio__label" for="${name}-${i}">${esc(l)}${d ? `<span class="usa-radio__label-description">${esc(d)}</span>` : ''}</label></div>`; }).join('') + '</fieldset>';
+  const checks = (name, legend, opts, cur, hint, tile) => `<fieldset class="usa-fieldset usa-form-group"><legend class="usa-legend">${legend}</legend>${hint ? `<div class="usa-hint">${hint}</div>` : ''}` +
+    opts.map((o, i) => { const [v, l, d] = opt(o); return `<div class="usa-checkbox"><input class="usa-checkbox__input${tile ? ' usa-checkbox__input--tile' : ''}" id="${name}-${i}" type="checkbox" name="${name}" value="${esc(v)}"${cur.includes(v) ? ' checked' : ''}><label class="usa-checkbox__label" for="${name}-${i}">${esc(l)}${d ? `<span class="usa-checkbox__label-description">${esc(d)}</span>` : ''}</label></div>`; }).join('') + '</fieldset>';
+  const val = (form, name) => { const el = form.querySelector(`[name="${name}"]`); if (!el) return ''; if (el.type === 'radio') { const c = form.querySelector(`[name="${name}"]:checked`); return c ? c.value : ''; } return el.value.trim(); };
+  const vals = (form, name) => $$(`[name="${name}"]:checked`, form).map(i => i.value);
+  const showErrors = (box, form, errs) => {
+    $$('.usa-form-group--error', form).forEach(g => g.classList.remove('usa-form-group--error'));
+    $$('.usa-input--error', form).forEach(g => g.classList.remove('usa-input--error'));
+    $$('.usa-error-message', form).forEach(e => e.remove());
+    if (!errs.length) { box.innerHTML = ''; return false; }
+    box.innerHTML = `<div class="usa-alert usa-alert--error margin-bottom-3" role="alert" tabindex="-1"><div class="usa-alert__body"><h2 class="usa-alert__heading">There is a problem</h2><ul class="usa-list margin-top-1">${errs.map(e => `<li><button type="button" class="usa-button usa-button--unstyled" data-focus="${esc(e[0])}">${esc(e[1])}</button></li>`).join('')}</ul></div></div>`;
+    errs.forEach(([name, msg]) => {
+      const el = form.querySelector(`[name="${name}"]`);
+      const g = el && el.closest('.usa-form-group');
+      if (g) {
+        g.classList.add('usa-form-group--error');
+        const m = document.createElement('span'); m.className = 'usa-error-message'; m.textContent = msg;
+        (g.querySelector(':scope > .usa-hint') || g.querySelector(':scope > legend, :scope > .usa-label') || g.firstElementChild).insertAdjacentElement('afterend', m);
       }
-      function decisionCell(a) {
-        var s = stage(a), d = S.declines[a.id];
-        var out = '<div class="mb-2">' + stageBadge(s) + (isExample(a) ? '<span class="example-tag">example</span>' : '') + '</div>';
-        if (s === 'declined' && d) out += '<div class="d-flex flex-wrap gap-1 mb-2">' + d.reasons.map(function (r) { return '<span class="mini-tag">' + esc(reasonText(r)) + '</span>'; }).join('') + '</div>' + (d.note ? '<div class="small text-secondary mb-2">“' + esc(d.note) + '”</div>' : '');
-        out += '<div class="btn-list">';
-        if (s === 'applied') out += '<button type="button" class="btn btn-sm btn-primary" data-to="trial" data-app="' + a.id + '">' + ic('flask') + 'Invite to trial</button>';
-        if (s === 'trial') out += '<button type="button" class="btn btn-sm btn-primary" data-to="hired" data-app="' + a.id + '">' + ic('trophy') + 'Hire</button>';
-        if (s === 'applied' || s === 'trial') out += '<button type="button" class="btn btn-sm" data-to="declined" data-app="' + a.id + '">' + ic('ban') + 'Decline</button>';
-        if (s === 'declined' || s === 'hired') out += '<button type="button" class="btn btn-sm btn-ghost-secondary" data-to="trial" data-app="' + a.id + '">' + ic('refresh') + 'Undo</button>';
-        return out + '</div>';
-      }
-      function limitCell(a) { return esc(a.limit) + srcLine(a) + (a.avatar ? '<span class="src">See <a href="https://da-dawit.github.io/avatar-volunteers/">Avatar volunteers</a></span>' : ''); }
-      function head(a) { return '<div class="d-flex gap-2 align-items-center mb-2">' + kindAvatar(a.kind, 'avatar-md') + '<div><div class="fw-bold">' + esc(a.name) + '</div><div class="small text-secondary fw-normal">' + kindLabel(a.kind) + (a.mine ? ' · yours' : '') + (a.maker ? ' · ' + esc(a.maker) : '') + '</div></div></div>' + matchBar(j, a); }
-      var group = function (t) { return '<tr class="group"><td colspan="' + (as.length + 1) + '">' + t + '</td></tr>'; };
-      var table = '<div class="card d-none d-md-block"><div class="table-responsive"><table class="table card-table compare"><thead><tr><th class="rowlabel"><span class="fw-normal text-secondary small">' + plural(as.length, 'applicant', 'applicants') + '</span></th>' +
-        as.map(function (a) { return '<th class="' + (h && h.id === a.id ? 'hired-col' : '') + '">' + head(a) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        group('Can it do the job?') +
-        j.needs.map(function (k) { return '<tr><td class="rowlabel">' + ic(D.caps[k].icon) + esc(D.caps[k].label) + '</td>' + cells(function (a) { return rateCell((a.rate || {})[k]); }) + '</tr>'; }).join('') +
-        group('What it takes') +
-        '<tr><td class="rowlabel">' + ic('user-check') + 'Person beside it</td>' + cells(function (a) { return esc(a.person); }) + '</tr>' +
-        '<tr><td class="rowlabel">' + ic('battery-charging') + 'Runs for</td>' + cells(function (a) { return esc(a.charge); }) + '</tr>' +
-        '<tr><td class="rowlabel">' + ic('coin') + 'Cost</td>' + cells(function (a) { return esc(a.cost); }) + '</tr>' +
-        group('In their own words') +
-        '<tr><td class="rowlabel">' + ic('thumb-up') + 'Best at</td>' + cells(function (a) { return esc(a.pitch); }) + '</tr>' +
-        '<tr><td class="rowlabel">' + ic('alert-triangle') + 'Can’t do yet</td>' + cells(limitCell) + '</tr>' +
-        group('Trial shift <span class="text-lowercase fw-normal">(simulated, example)</span>') +
-        '<tr><td class="rowlabel">' + ic('flask') + '5-day trial</td>' + cells(trialCell) + '</tr>' +
-        '<tr><td class="rowlabel">' + ic('clipboard-check') + 'Decision</td>' + cells(decisionCell) + '</tr>' +
-        '</tbody></table></div></div>';
-      var cards = '<div class="d-md-none">' + as.map(function (a) {
-        function line(l, v) { return '<div class="rowline"><span>' + l + '</span><span>' + v + '</span></div>'; }
-        return '<div class="card mb-3 ccard' + (h && h.id === a.id ? ' hired-col' : '') + '"><div class="card-body">' + head(a) + '</div>' +
-          '<div class="card-body border-top"><div class="subhead">Can it do the job?</div>' + j.needs.map(function (k) { return line(ic(D.caps[k].icon) + ' ' + esc(D.caps[k].label), rateCell((a.rate || {})[k])); }).join('') + '</div>' +
-          '<div class="card-body border-top"><div class="subhead">What it takes</div>' + line('Person beside it', esc(a.person)) + line('Runs for', esc(a.charge)) + line('Cost', esc(a.cost)) + '</div>' +
-          '<div class="card-body border-top"><div class="subhead">Best at</div><p class="mb-3">' + esc(a.pitch) + '</p><div class="subhead">Can’t do yet</div><div>' + limitCell(a) + '</div></div>' +
-          '<div class="card-body border-top"><div class="subhead">5-day trial (simulated)</div>' + trialCell(a) + '</div>' +
-          '<div class="card-body border-top">' + decisionCell(a) + '</div></div>';
-      }).join('') + '</div>';
-      view.innerHTML = '<div class="container-xl">' +
-        header('Who should get this job?', esc(j.title) + ' · ' + esc(j.place), '<a href="#/jobs">Jobs</a> / <a href="#/jobs/' + encodeURIComponent(j.id) + '">' + esc(j.title) + '</a>',
-          '<a href="#/board" class="btn">' + ic('layout-kanban') + 'Hiring board</a>') +
-        '<div class="card card-body mb-3"><div class="row g-3"><div class="col-md-7"><div class="subhead">Why this job exists</div>' + (j.ev ? quote(j.ev) : '<p class="mb-0">Posted on this device' + (j.helps ? '. It would help: ' + esc(j.helps) : '') + '.</p>') + '</div>' +
-        '<div class="col-md-5"><div class="subhead">Done well means</div><p class="mb-3">' + esc(j.success || 'Not given') + '</p><div class="subhead">How to decide</div><p class="small text-secondary mb-0">Invite the best to a 5-day trial shift, then hire one. Anyone you decline is told why, and robot makers see every reason.</p></div></div></div>' +
-        (as.length ? table + cards : '<div class="card"><div class="empty py-5"><p class="empty-title">No applicants yet</p><p class="empty-subtitle text-secondary">Robot makers, machine suppliers and local services have 14 days to apply.</p><a class="btn btn-primary" href="#/apply/' + encodeURIComponent(j.id) + '">' + ic('robot') + 'Apply with your robot</a></div></div>') +
-        '</div>';
-      $$('[data-run]').forEach(function (b) { b.addEventListener('click', function () { S.trials[b.getAttribute('data-run')] = true; save(); render(); }); });
-      $$('[data-to]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          var a = as.filter(function (x) { return x.id === b.getAttribute('data-app'); })[0];
-          setStage(j, a, b.getAttribute('data-to'), render);
-        });
-      });
-    }
-    render();
+      if (el && el.matches('.usa-input, .usa-select, .usa-textarea')) el.classList.add('usa-input--error');
+    });
+    $$('[data-focus]', box).forEach(b => b.addEventListener('click', () => { const el = form.querySelector(`[name="${b.dataset.focus}"]`); if (el) el.focus(); }));
+    const al = $('.usa-alert', box); al.scrollIntoView({block: 'start'}); al.focus({preventScroll: true});
+    return true;
   };
+  const checkRow = (k, v, step) => `<tr><th scope="row">${k}</th><td>${v}</td><td>${step == null ? '' : `<button type="button" class="usa-button usa-button--unstyled" data-go="${step}">Change<span class="usa-sr-only"> ${k}</span></button>`}</td></tr>`;
 
-  // Hiring board: one row per job, one column per stage. Drag an applicant to move it.
-  V.board = function () {
-    var LANES = [['applied', 'Applied'], ['trial', 'Trial shift'], ['hired', 'Hired'], ['declined', 'Declined']];
-    function find(id) { return allApps().filter(function (x) { return x.a.id === id; })[0]; }
-    function chip(j, a) {
-      var m = match(j, a), c = m.pct >= 0.8 ? 'hi' : m.pct >= 0.5 ? 'mid' : 'lo', d = S.declines[a.id];
-      return '<a class="tcard" draggable="true" data-app="' + a.id + '" href="#/jobs/' + encodeURIComponent(j.id) + '/compare" title="' + esc(a.name) + ': ' + kindLabel(a.kind) + (d ? '. Declined: ' + esc(d.reasons.map(reasonText).join(', ')) : '') + '">' +
-        kindAvatar(a.kind) + '<span style="min-width:0"><span class="name d-block">' + esc(a.name) + '</span>' + (a.mine ? '<span class="sub d-block">yours</span>' : '') + '</span>' +
-        '<span class="score ' + c + '" title="Fully meets ' + m.yes + ' of ' + m.n + ' needs">' + m.yes + '/' + m.n + '</span></a>';
-    }
-    function render() {
-      var js = jobs().slice().sort(function (a, b) { return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || asked(b) - asked(a); });
-      var all = allApps();
-      view.innerHTML = '<div class="container-xl">' +
-        header('Hiring board', 'Every applicant for every job, by stage. Click an applicant to compare and decide, or drag it to another stage.', '', '') +
-        '<div class="pipe"><div class="pipe-head"><div>Job</div>' + LANES.map(function (l) { return '<div>' + l[1] + '<span class="n">' + all.filter(function (x) { return stage(x.a) === l[0]; }).length + '</span></div>'; }).join('') + '</div>' +
-        js.map(function (j) {
-          return '<div class="pipe-row"><div class="pipe-job"><a href="#/jobs/' + encodeURIComponent(j.id) + '/compare">' + esc(j.title) + '</a><div class="small">' + esc(j.area || j.place) + ' · ' + asked(j) + ' asked</div></div>' +
-            LANES.map(function (l) {
-              var here = apps(j).filter(function (a) { return stage(a) === l[0]; });
-              return '<div class="lane" data-lane="' + l[0] + '" data-job="' + esc(j.id) + '"><span class="lane-label">' + l[1] + '</span>' + here.map(function (a) { return chip(j, a); }).join('') + '</div>';
-            }).join('') + '</div>';
-        }).join('') + '</div>' +
-        '<div class="pipe-legend"><span>' + kindAvatar('robot') + ' Robot</span><span>' + kindAvatar('machine') + ' Simpler machine</span><span>' + kindAvatar('person') + ' Person</span><span><span class="score hi">3/3</span> needs fully met</span></div></div>';
-      $$('.tcard').forEach(function (c) {
-        c.addEventListener('dragstart', function (e) { c.classList.add('dragging'); e.dataTransfer.setData('text/plain', c.getAttribute('data-app')); e.dataTransfer.effectAllowed = 'move'; });
-        c.addEventListener('dragend', function () { c.classList.remove('dragging'); $$('.lane').forEach(function (l) { l.classList.remove('drop'); }); });
-      });
-      $$('.lane').forEach(function (l) {
-        l.addEventListener('dragover', function (e) { e.preventDefault(); l.classList.add('drop'); });
-        l.addEventListener('dragleave', function () { l.classList.remove('drop'); });
-        l.addEventListener('drop', function (e) {
-          e.preventDefault(); l.classList.remove('drop');
-          var x = find(e.dataTransfer.getData('text/plain')); if (!x) return;
-          if (x.j.id !== l.getAttribute('data-job')) { toast('Applicants can only move within their own job.'); return; }
-          var to = l.getAttribute('data-lane'); if (to === stage(x.a)) return;
-          if (to === 'hired' && stage(x.a) === 'applied') { toast('Invite ' + esc(x.a.name) + ' to a trial shift before hiring.'); return; }
-          setStage(x.j, x.a, to, render);
-        });
-      });
-    }
-    render();
-  };
+  const V = {};
+  const notFound = () => { view.innerHTML = `<div class="wrap">${pageHead('Page not found', 'The job or page you were looking for is not here. It may have been removed when the demo was reset.')}<p class="margin-top-3"><a class="usa-button" href="#/">Search jobs</a></p></div>`; };
 
-  // Post a job: a short wizard with a live preview.
-  V.post = function () {
-    var d = S.draft || {needs: [], times: []}, step = 0;
-    var STEPS = ['The job', 'Where and when', 'What makes it hard', 'Done well'];
-    var EXAMPLES = ['Carry shopping up the stairs for older residents', 'Help people find the right bus at the interchange', 'Watch the crossing outside the primary school'];
-    function preview() {
-      var j = {title: d.title || 'Your job title', place: (d.place ? d.place + ', ' : '') + (d.district || 'District'), when: [d.times.join(', '), d.often].filter(Boolean).join(' · ') || 'When', needs: d.needs, cat: d.cat || 'people'};
-      var c = D.cats[j.cat];
-      return '<div class="preview-label">Preview</div><div class="card"><div class="job-item" style="border-left-color:transparent"><div class="d-flex gap-3"><span class="avatar cat-avatar">' + ic(c.icon) + '</span><div class="flex-fill">' +
-        '<div class="d-flex justify-content-between gap-2"><div class="title">' + esc(j.title) + '</div><span class="badge badge-stage st-open">Open</span></div><div class="meta">' + esc(j.place) + ' · ' + esc(j.when) + '</div>' +
-        '<div class="foot"><span class="need-icons">' + j.needs.map(function (k) { return '<span title="' + esc(D.caps[k].label) + '">' + ic(D.caps[k].icon) + '</span>'; }).join('') + '</span><span class="ms-auto">' + ic('users') + ' 1 asked</span><span>' + ic('briefcase') + ' 0 applied</span></div></div></div></div>' +
-        (d.needs.length ? '<div class="card-body border-top"><div class="subhead">What the job needs</div>' + needChips({needs: d.needs}) + '</div>' : '') +
-        (d.success ? '<div class="card-body border-top"><div class="subhead">Done well means</div><p class="mb-0">' + esc(d.success) + '</p></div>' : '') + '</div>' +
-        '<p class="small text-secondary mt-3">Robots, simpler machines and people can all apply. Applicants are rated on each thing that makes the job hard.</p>';
-    }
-    function body() {
-      if (step === 0) return '<label class="form-label" for="ptitle">What job needs doing?</label><input class="form-control form-control-lg" id="ptitle" value="' + esc(d.title || '') + '" placeholder="Describe the job, not the robot">' +
-        '<div class="mt-2 small text-secondary">Or start from an example:</div><div class="chip-row mt-1">' + EXAMPLES.map(function (x) { return '<button type="button" class="chip" data-ex="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>' +
-        '<div class="form-label mt-4">Type of work</div><div class="pick">' + Object.keys(D.cats).map(function (k) { return '<label><input type="radio" name="pcat" value="' + k + '"' + (d.cat === k ? ' checked' : '') + '><span>' + ic(D.cats[k].icon) + esc(D.cats[k].label) + '</span></label>'; }).join('') + '</div>';
-      if (step === 1) return '<div class="row g-3"><div class="col-sm-5"><label class="form-label" for="pdistrict">District</label><select class="form-select" id="pdistrict"><option value="">Choose</option>' + D.districts.map(function (x) { return '<option' + (d.district === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="col-sm-7"><label class="form-label" for="pplace">Place</label><input class="form-control" id="pplace" value="' + esc(d.place || '') + '" placeholder="For example, Hubei old village, building 12"></div></div>' +
-        '<div class="form-label mt-4">When?</div><div class="pick">' + ['Early morning', 'Daytime', 'Evening', 'Overnight'].map(function (x) { return '<label><input type="checkbox" name="ptime" value="' + x + '"' + (d.times.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div>' +
-        '<div class="form-label mt-4">How often?</div><div class="pick">' + ['Every day', 'Weekdays', 'Weekends', 'Once'].map(function (x) { return '<label><input type="radio" name="poften" value="' + x + '"' + (d.often === x ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div>';
-      if (step === 2) return '<div class="form-label">What makes this job hard?</div><p class="small text-secondary">Every applicant is rated on these. Pick all that apply.</p><div class="pick">' +
-        Object.keys(D.caps).map(function (k) { return '<label><input type="checkbox" name="pneed" value="' + k + '"' + (d.needs.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + ic(D.caps[k].icon) + esc(D.caps[k].label) + '</span></label>'; }).join('') + '</div>';
-      return '<label class="form-label" for="psuccess">How will you know it’s done well?</label><textarea class="form-control" id="psuccess" rows="3" placeholder="For example: they get their shopping home by noon, nothing dropped.">' + esc(d.success || '') + '</textarea>' +
-        '<label class="form-label mt-4" for="phelps">Who would it help? <span class="text-secondary fw-normal">(optional)</span></label><input class="form-control" id="phelps" value="' + esc(d.helps || '') + '" placeholder="For example, older people on the sixth floor with no lift">';
-    }
-    function read() {
-      var e = [];
-      if (step === 0) { d.title = $('#ptitle').value.trim(); var c = $('input[name=pcat]:checked'); d.cat = c ? c.value : d.cat; if (!d.title) e.push(['#ptitle', 'Enter the job that needs doing']); if (!d.cat) e.push(['.pick', 'Choose the type of work']); }
-      if (step === 1) { d.district = $('#pdistrict').value; d.place = $('#pplace').value.trim(); d.times = $$('input[name=ptime]:checked').map(function (i) { return i.value; }); var o = $('input[name=poften]:checked'); d.often = o ? o.value : ''; if (!d.district) e.push(['#pdistrict', 'Choose the district']); if (!d.place) e.push(['#pplace', 'Enter the place']); if (!d.times.length || !d.often) e.push(['.pick', 'Choose when and how often']); }
-      if (step === 2) { d.needs = $$('input[name=pneed]:checked').map(function (i) { return i.value; }); }
-      if (step === 3) { d.success = $('#psuccess').value.trim(); d.helps = $('#phelps').value.trim(); if (!d.success) e.push(['#psuccess', 'Say what done well looks like']); }
-      S.draft = d; save(); return e;
-    }
-    function render() {
-      view.innerHTML = '<div class="container-xl">' + header('Post a job', 'Describe a job that needs doing in a public place. Robots, simpler machines and people can all apply, and you choose.', '<a href="#/jobs">Jobs</a> / Post a job', '') +
-        '<div class="row g-4"><div class="col-lg-7"><div class="card"><div class="card-body p-4"><ol class="steps-h p-0">' + STEPS.map(function (s, i) { return '<li class="' + (i < step ? 'done' : i === step ? 'now' : '') + '"' + (i === step ? ' aria-current="step"' : '') + '><span class="lbl">' + s + '</span></li>'; }).join('') + '</ol>' +
-        '<form id="pform" novalidate><div id="perr"></div>' + body() + '<div class="d-flex justify-content-between mt-4 pt-3 border-top">' + (step ? '<button type="button" class="btn" id="pback">' + ic('arrow-left') + 'Back</button>' : '<span></span>') +
-        '<button type="submit" class="btn btn-primary">' + (step < 3 ? 'Continue ' + ic('arrow-right', 'ms-1 me-0') : ic('send') + 'Post job') + '</button></div></form></div></div></div>' +
-        '<div class="col-lg-5"><div class="detail-sticky" id="pprev">' + preview() + '</div></div></div></div>';
-      var f = $('#pform');
-      f.addEventListener('input', function (e) { var x = e.target.closest('.is-err'); if (x) x.classList.remove('is-err'); read(); $('#pprev').innerHTML = preview(); });
-      f.addEventListener('change', function () { read(); $('#pprev').innerHTML = preview(); });
-      $$('[data-ex]').forEach(function (b) { b.addEventListener('click', function () { $('#ptitle').value = b.getAttribute('data-ex'); read(); $('#pprev').innerHTML = preview(); }); });
-      if ($('#pback')) $('#pback').addEventListener('click', function () { read(); step--; render(); });
-      f.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        var e = read();
-        $$('.is-err', f).forEach(function (x) { x.classList.remove('is-err'); });
-        if (e.length) {
-          $('#perr').innerHTML = '<div class="alert alert-danger" role="alert">' + e.map(function (x) { return esc(x[1]); }).join('<br>') + '</div>';
-          e.forEach(function (x) { var el = $(x[0], f); if (el) el.classList.add('is-err'); });
-          var first = $(e[0][0], f); if (first && first.focus) first.focus(); return;
-        }
-        if (step < 3) { step++; render(); var inp = $('input, select, textarea', $('#pform')); if (inp) inp.focus(); return; }
-        S.n += 1;
-        var j = {id: 'p' + Date.now(), ref: 'HR-' + String(107 + S.n).padStart(4, '0'), cat: d.cat, title: d.title.charAt(0).toUpperCase() + d.title.slice(1), area: d.district, place: d.place + ', ' + d.district,
-          when: [d.times.join(', '), d.often].filter(Boolean).join(' · '), needs: d.needs, success: d.success, helps: d.helps, apps: [], posted: today(), mine: true};
-        S.posted.unshift(j); S.draft = null; save();
-        view.innerHTML = '<div class="container-xl"><div class="row justify-content-center"><div class="col-lg-7"><div class="card"><div class="card-body p-5">' +
-          '<div class="done-icon">' + ic('check') + '</div><h1 class="page-title-lg">Your job is live</h1><p class="page-lede">' + esc(j.title) + ' · reference <b>' + esc(j.ref) + '</b></p>' +
-          '<ul class="next-steps"><li><span class="dot">1</span><div><b>Neighbours back it.</b><div class="text-secondary">The more people need it, the higher it shows for robot makers.</div></div></li>' +
-          '<li><span class="dot">2</span><div><b>Makers, suppliers and local services apply for 14 days.</b><div class="text-secondary">Each is rated on: ' + (j.needs.length ? j.needs.map(function (k) { return esc(D.caps[k].label.toLowerCase()); }).join(', ') : 'the job itself') + '.</div></div></li>' +
-          '<li><span class="dot">3</span><div><b>The best ones work a 5-day trial shift.</b><div class="text-secondary">You see how often a person had to take over.</div></div></li>' +
-          '<li><span class="dot">4</span><div><b>You choose.</b><div class="text-secondary">Everyone you don’t choose is told why.</div></div></li></ul>' +
-          '<div class="btn-list mt-4"><a class="btn btn-primary" href="#/jobs/' + encodeURIComponent(j.id) + '">See your job</a><a class="btn" href="#/apply/' + encodeURIComponent(j.id) + '">Try applying as a robot maker</a></div></div></div></div></div></div>';
-      });
-    }
-    render();
-  };
-
-  // Robot makers: what residents need, and why robots lose.
-  V.makers = function () {
-    var js = D.jobs.slice().sort(function (a, b) { return asked(b) - asked(a); });
-    var maxAsk = Math.max.apply(null, js.map(asked));
-    var capCount = {}; jobs().forEach(function (j) { j.needs.forEach(function (k) { capCount[k] = (capCount[k] || 0) + 1; }); });
-    var caps = Object.keys(capCount).sort(function (a, b) { return capCount[b] - capCount[a]; });
-    var robots = allApps().filter(function (x) { return x.a.kind === 'robot'; });
-    var declined = robots.filter(function (x) { return stage(x.a) === 'declined' && S.declines[x.a.id]; });
-    var tally = {}; declined.forEach(function (x) { S.declines[x.a.id].reasons.forEach(function (r) { tally[r] = (tally[r] || 0) + 1; }); });
-    var rs = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
-    var maxR = Math.max.apply(null, rs.map(function (r) { return tally[r]; }).concat([1]));
-    var maxC = Math.max.apply(null, R.codes.map(function (c) { return c.n; }));
-    var mine = allApps().filter(function (x) { return x.a.mine; });
-    function bar(lbl, n, max, brand) { return '<div class="hbar"><div class="lbl">' + lbl + '</div><div class="num">' + n + '</div><div class="track"><div class="fill' + (brand ? ' brand' : '') + '" style="width:' + (100 * n / max) + '%"></div></div></div>'; }
-    view.innerHTML = '<div class="container-xl">' +
-      header('What residents need from robots', 'Build for these jobs, not for the stage. This page is built from ' + R.total + ' public comments and every decision made on Hire-a-Robot.', '', '<a class="btn btn-primary" href="#/apply">' + ic('robot') + 'Apply with your robot</a>') +
-      '<div class="row g-4">' +
-      '<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">' + ic('users') + ' Jobs people ask for most</h2></div><div class="card-body">' +
-      js.map(function (j) { return bar('<a href="#/jobs/' + encodeURIComponent(j.id) + '">' + esc(j.title) + '</a>', asked(j), maxAsk, true); }).join('') +
-      '<p class="small text-secondary mt-2 mb-0">Public comments asking for each job, plus people who backed it here.</p></div></div></div>' +
-      '<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">' + ic('message-2') + ' What ' + R.total + ' people said about public robots</h2></div><div class="card-body">' +
-      R.codes.map(function (c) { return bar(esc(c.label), c.n, maxC); }).join('') +
-      '<details class="asked"><summary>' + ic('quote') + 'Read examples</summary>' + R.codes.slice(0, 5).map(function (c) { return quote(c.eg, true); }).join('') + '</details>' +
-      '<p class="small text-secondary mt-3 mb-0">106 online comments and 50 interview quotes, 2016 to 2026, coded by hand. One comment can say more than one thing. Not a representative sample.</p></div></div></div>' +
-      '<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">' + ic('ban') + ' Why robots were declined</h2></div><div class="card-body">' +
-      (rs.length ? rs.map(function (r) { return bar(esc(reasonText(r)), tally[r], maxR, true); }).join('') +
-        '<div class="subhead mt-4">Latest decisions</div>' + declined.slice(0, 4).map(function (x) { var d = S.declines[x.a.id]; return '<div class="quote-s"><div class="d-flex gap-2 align-items-center">' + kindAvatar('robot') + '<div><b>' + esc(x.a.name) + '</b>' + (isExample(x.a) ? '<span class="example-tag">example</span>' : '') + '<div class="small text-secondary">' + esc(x.j.title) + '</div></div></div>' + (d.note ? '<p class="mt-2 mb-0">“' + esc(d.note) + '”</p>' : '') + '</div>'; }).join('')
-        : '<div class="empty py-4"><p class="empty-title">No robots declined yet</p><p class="empty-subtitle text-secondary">When residents decline a robot, their reasons appear here.</p></div>') +
-      '</div></div></div>' +
-      '<div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">' + ic('target') + ' What those jobs need</h2></div><div class="card-body">' +
-      caps.map(function (k) { return bar(ic(D.caps[k].icon) + ' ' + esc(D.caps[k].label), capCount[k], jobs().length); }).join('') +
-      '<p class="small text-secondary mt-2 mb-0">Number of jobs that need each ability, out of ' + jobs().length + '.</p></div></div></div>' +
-      (mine.length ? '<div class="col-12"><div class="card"><div class="card-header"><h2 class="card-title">Your applications</h2></div><div class="table-responsive"><table class="table card-table table-vcenter"><thead><tr><th>Robot</th><th>Job</th><th>Match</th><th>Stage</th><th></th></tr></thead><tbody>' +
-        mine.map(function (x) { var d = S.declines[x.a.id]; return '<tr><td><b>' + esc(x.a.name) + '</b></td><td>' + esc(x.j.title) + '</td><td>' + matchBar(x.j, x.a) + '</td><td>' + stageBadge(stage(x.a)) + (d ? '<div class="small text-secondary mt-1">' + d.reasons.map(reasonText).map(esc).join(', ') + '</div>' : '') + '</td><td><a href="#/jobs/' + encodeURIComponent(x.j.id) + '/compare">Compare</a></td></tr>'; }).join('') +
-        '</tbody></table></div></div></div>' : '') +
-      '</div></div>';
-  };
-
-  // Apply with your robot: honest ratings, live CV preview.
-  V.apply = function (jobId) {
-    var open = jobs().filter(function (j) { return !hiredApp(j); });
-    var d = {job: jobId && job(jobId) ? jobId : '', rate: {}, kind: 'Humanoid'};
-    function cv() {
-      var j = job(d.job);
-      var a = {name: d.name || 'Your robot', kind: 'robot', rate: d.rate, person: d.person || 'Not said', charge: d.charge ? d.charge + ' hours' : 'Not said', cost: d.cost || 'Not said'};
-      return '<div class="preview-label">Your robot’s CV, as residents will see it</div><div class="card"><div class="card-body"><div class="d-flex gap-3 align-items-center">' + kindAvatar('robot', 'avatar-md') + '<div><div class="fw-bold">' + esc(a.name) + '</div><div class="small text-secondary">' + esc(d.kind) + (d.maker ? ' · ' + esc(d.maker) : '') + '</div></div></div>' +
-        (j ? '<div class="mt-3">' + matchBar(j, a) + '</div><div class="mt-3">' + j.needs.map(function (k) { return '<div class="d-flex justify-content-between align-items-center py-1"><span>' + ic(D.caps[k].icon) + ' ' + esc(D.caps[k].label) + '</span>' + rateCell(d.rate[k]) + '</div>'; }).join('') + '</div>' : '<p class="text-secondary mt-3 mb-0">Choose a job to see how your robot matches it.</p>') + '</div>' +
-        '<div class="card-body border-top small"><div class="d-flex justify-content-between"><span class="text-secondary">Person beside it</span><span>' + esc(a.person) + '</span></div><div class="d-flex justify-content-between mt-1"><span class="text-secondary">Runs for</span><span>' + esc(a.charge) + '</span></div><div class="d-flex justify-content-between mt-1"><span class="text-secondary">Cost</span><span>' + esc(a.cost) + '</span></div></div>' +
-        (j ? '<div class="card-body border-top small text-secondary">' + (apps(j).length ? 'Up against ' + apps(j).map(function (b) { return esc(b.name); }).join(', ') + '.' : 'No other applicants yet.') + '</div>' : '') + '</div>';
-    }
-    function needsBlock() {
-      var j = job(d.job);
-      if (!j) return '<p class="text-secondary mb-0">Choose a job first.</p>';
-      if (!j.needs.length) return '<p class="text-secondary mb-0">This job has no special needs.</p>';
-      return j.needs.map(function (k) {
-        return '<div class="cap-row"><span>' + ic(D.caps[k].icon) + ' ' + esc(D.caps[k].label) + '</span><div class="seg" role="radiogroup" aria-label="' + esc(D.caps[k].label) + '">' +
-          [['yes', 'Yes', 'y'], ['partly', 'Partly', 'p'], ['no', 'No', 'n']].map(function (o) { return '<label><input type="radio" name="r-' + k + '" value="' + o[0] + '"' + (d.rate[k] === o[0] ? ' checked' : '') + '><span class="' + o[2] + '">' + o[1] + '</span></label>'; }).join('') + '</div></div>';
+  // ---------- search ----------
+  const ui = {q: '', dist: '', cat: '', st: '', sort: 'requested'};
+  V.search = () => {
+    const dists = D.districts.concat(['Citywide']);
+    const sel = (v, cur) => v === cur ? ' selected' : '';
+    view.innerHTML = `
+      <div class="band"><div class="wrap">
+        <h1 class="usa-sr-only">Search jobs</h1>
+        <form class="search-form" id="sf" role="search">
+          <div class="f1"><label for="q">What job?</label><input class="usa-input" id="q" name="q" type="search" value="${esc(ui.q)}"></div>
+          <div class="f2"><label for="dist">Where in Shenzhen?</label><select class="usa-select" id="dist" name="dist"><option value="">Any district</option>${dists.map(d => `<option value="${esc(d)}"${sel(d, ui.dist)}>${esc(d)}</option>`).join('')}</select></div>
+          <div><button class="usa-button" type="submit">Search</button></div>
+        </form>
+        <p class="band-note">Every job here was asked for by Shenzhen residents. Robots, simpler machines and people can all apply.</p>
+      </div></div>
+      <div class="wrap">
+        ${flashHTML()}
+        <div class="filters">
+          <div><label class="usa-label" for="cat">Type of work</label><select class="usa-select" id="cat"><option value="">All types</option>${Object.entries(D.cats).map(([k, c]) => `<option value="${k}"${sel(k, ui.cat)}>${esc(c.label)}</option>`).join('')}</select></div>
+          <div><label class="usa-label" for="st">Status</label><select class="usa-select" id="st"><option value="">Any status</option><option value="open"${sel('open', ui.st)}>Accepting applications</option><option value="trial"${sel('trial', ui.st)}>Trial shifts under way</option><option value="filled"${sel('filled', ui.st)}>Position filled</option></select></div>
+          <div><label class="usa-label" for="sort">Sort by</label><select class="usa-select" id="sort"><option value="requested"${sel('requested', ui.sort)}>Most requested</option><option value="closing"${sel('closing', ui.sort)}>Closing soonest</option><option value="newest"${sel('newest', ui.sort)}>Newest</option></select></div>
+        </div>
+        <div class="count-row"><span id="count" aria-live="polite"></span><a href="#/post">Post a job</a></div>
+        <div id="results"></div>
+      </div>`;
+    const draw = () => {
+      const q = ui.q.trim().toLowerCase();
+      const list = jobs().filter(j =>
+        (!q || [j.title, j.place, j.area, (j.duties || []).join(' '), D.cats[j.cat].label].join(' ').toLowerCase().includes(q)) &&
+        (!ui.dist || j.area === ui.dist) && (!ui.cat || j.cat === ui.cat) && (!ui.st || jobStatus(j).k === ui.st));
+      list.sort((a, b) => ui.sort === 'closing' ? (isOpen(b) - isOpen(a)) || a.closes.localeCompare(b.closes)
+        : ui.sort === 'newest' ? b.opens.localeCompare(a.opens) : asked(b) - asked(a));
+      const filtered = ui.q.trim() || ui.dist || ui.cat || ui.st;
+      $('#count').innerHTML = list.length ? `<b>${plural(list.length, 'job', 'jobs')}</b>${filtered ? (list.length === 1 ? ' matches your search' : ' match your search') : ''}` : '<b>No jobs match your search.</b> Try a different word or district.';
+      $('#results').innerHTML = list.map(j => {
+        const n = apps(j).length;
+        return `<div class="result"><div>
+            <h2><a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a></h2>
+            <p class="org"><b>Requested by ${plural(asked(j), 'resident', 'residents')}</b></p>
+            <p class="org">${esc(district(j))}</p>
+            <p class="meta">${icon('pin')}${esc(j.place)}</p>
+            <p class="meta">${icon('clock')}${isOpen(j) ? `Open ${nice(j.opens)} to ${nice(j.closes)}` : `Closed ${nice(j.closes)}`}</p>
+          </div><div class="tags">${statusTag(j)}<span class="tag tag-open">Open to robots, machines and people</span><span class="tag">${esc(j.when)}</span><span class="tag">${plural(n, 'applicant', 'applicants')}</span></div></div>`;
       }).join('');
-    }
-    view.innerHTML = '<div class="container-xl">' + header('Apply with your robot', 'Residents compare your robot with simpler machines and people, then trial the best for 5 days. Hidden limits show up in the trial, so be honest.', '<a href="#/makers">For robot makers</a> / Apply', '') +
-      '<div class="row g-4"><div class="col-lg-7"><form id="aform" novalidate><div id="aerr"></div>' +
-      '<div class="card mb-3"><div class="card-header"><h2 class="card-title">1. The job</h2></div><div class="card-body"><label class="form-label" for="ajob">Which job are you applying for?</label><select class="form-select" id="ajob"><option value="">Choose a job</option>' +
-      open.map(function (j) { return '<option value="' + esc(j.id) + '"' + (d.job === j.id ? ' selected' : '') + '>' + esc(j.title) + ' (' + esc(j.place) + ')</option>'; }).join('') + '</select></div></div>' +
-      '<div class="card mb-3"><div class="card-header"><h2 class="card-title">2. Your robot</h2></div><div class="card-body"><div class="row g-3"><div class="col-sm-6"><label class="form-label" for="aname">Robot name</label><input class="form-control" id="aname" placeholder="For example, StairMate S2"></div>' +
-      '<div class="col-sm-6"><label class="form-label" for="amaker">Made by</label><input class="form-control" id="amaker" placeholder="Company or team"></div></div>' +
-      '<div class="form-label mt-3">Type</div><div class="pick">' + ['Humanoid', 'Wheeled', 'Fixed', 'Other'].map(function (x) { return '<label><input type="radio" name="akind" value="' + x + '"' + (x === 'Humanoid' ? ' checked' : '') + '><span>' + x + '</span></label>'; }).join('') + '</div></div></div>' +
-      '<div class="card mb-3"><div class="card-header"><h2 class="card-title">3. Can it do what the job needs?</h2></div><div class="card-body" id="aneeds">' + needsBlock() + '</div></div>' +
-      '<div class="card mb-3"><div class="card-header"><h2 class="card-title">4. What it takes</h2></div><div class="card-body">' +
-      '<div class="form-label">Does a person need to stand beside it or control it?</div><div class="pick">' + ['No one', 'Staff on site', 'A remote operator', 'An avatar volunteer, from home'].map(function (x) { return '<label><input type="radio" name="aperson" value="' + x + '"><span>' + x + '</span></label>'; }).join('') + '</div>' +
-      '<div class="small text-secondary mt-1">Many public robots today are controlled by someone nearby. An <a href="https://da-dawit.github.io/avatar-volunteers/">avatar volunteer</a> can take over from home.</div>' +
-      '<div class="row g-3 mt-1"><div class="col-sm-5"><label class="form-label" for="acharge">Hours between charges</label><input class="form-control" id="acharge" inputmode="decimal" placeholder="For example, 4"></div>' +
-      '<div class="col-sm-7"><div class="form-label">Cost to run</div><div class="pick">' + ['Low', 'Medium', 'High'].map(function (x) { return '<label><input type="radio" name="acost" value="' + x + '"><span>' + x + '</span></label>'; }).join('') + '</div></div></div>' +
-      '<label class="form-label mt-3" for="apitch">What is it best at?</label><input class="form-control" id="apitch" placeholder="One sentence">' +
-      '<label class="form-label mt-3" for="alimit">What can’t it do yet?</label><textarea class="form-control" id="alimit" rows="2" placeholder="Residents trust honest answers"></textarea></div></div>' +
-      '<div class="d-flex justify-content-end"><button type="submit" class="btn btn-primary btn-lg">' + ic('send') + 'Send application</button></div></form></div>' +
-      '<div class="col-lg-5"><div class="detail-sticky" id="acv">' + cv() + '</div></div></div></div>';
-    var f = $('#aform');
-    function read() {
-      d.job = $('#ajob').value; d.name = $('#aname').value.trim(); d.maker = $('#amaker').value.trim();
-      var k = $('input[name=akind]:checked'); d.kind = k ? k.value : '';
-      var j = job(d.job); if (j) j.needs.forEach(function (n) { var r = $('input[name="r-' + n + '"]:checked'); if (r) d.rate[n] = r.value; });
-      var p = $('input[name=aperson]:checked'); d.person = p ? p.value : '';
-      var c = $('input[name=acost]:checked'); d.cost = c ? c.value : '';
-      d.charge = $('#acharge').value.trim(); d.pitch = $('#apitch').value.trim(); d.limit = $('#alimit').value.trim();
-      $('#acv').innerHTML = cv();
-    }
-    f.addEventListener('input', function (e) { var x = e.target.closest('.is-err'); if (x) x.classList.remove('is-err'); read(); }); f.addEventListener('change', function (e) { if (e.target.id === 'ajob') { d.rate = {}; read(); $('#aneeds').innerHTML = needsBlock(); } read(); });
-    f.addEventListener('submit', function (ev) {
-      ev.preventDefault(); read();
-      var j = job(d.job), e = [];
-      if (!j) e.push(['#ajob', 'Choose a job']);
-      if (!d.name) e.push(['#aname', 'Enter the robot’s name']);
-      if (!d.maker) e.push(['#amaker', 'Enter who made it']);
-      if (j && j.needs.some(function (n) { return !d.rate[n]; })) e.push(['#aneeds', 'Rate your robot on every need of the job']);
-      if (!d.person) e.push(['input[name=aperson]', 'Say whether a person needs to stand beside it']);
-      if (!d.limit) e.push(['#alimit', 'Say what it can’t do yet']);
-      $$('.is-err', f).forEach(function (x) { x.classList.remove('is-err'); });
-      if (e.length) {
-        $('#aerr').innerHTML = '<div class="alert alert-danger" role="alert"><b>Check your application</b><ul class="mb-0 mt-1">' + e.map(function (x) { return '<li>' + esc(x[1]) + '</li>'; }).join('') + '</ul></div>';
-        e.forEach(function (x) { var el = $(x[0], f); if (el) el.classList.add('is-err'); });
-        $('#aerr').scrollIntoView({block: 'center'}); return;
-      }
-      S.n += 1;
-      var a = {id: 'mine-' + Date.now(), name: d.name, maker: d.maker, kind: 'robot', rate: d.rate, person: d.person, charge: d.charge ? d.charge + ' hours' : 'Not said', cost: d.cost || 'Not said', pitch: d.pitch || '', limit: d.limit, mine: true};
-      (S.extra[j.id] = S.extra[j.id] || []).push(a); save();
-      var m = match(j, a);
-      view.innerHTML = '<div class="container-xl"><div class="row justify-content-center"><div class="col-lg-7"><div class="card"><div class="card-body p-5">' +
-        '<div class="done-icon">' + ic('check') + '</div><h1 class="page-title-lg">Application sent</h1><p class="page-lede">' + esc(a.name) + ' for “' + esc(j.title) + '”. It fully meets ' + m.yes + ' of ' + m.n + ' needs.</p>' +
-        '<ul class="next-steps"><li><span class="dot">1</span><div><b>Residents compare it with ' + plural(apps(j).length - 1, 'other applicant', 'other applicants') + '.</b></div></li><li><span class="dot">2</span><div><b>If it’s shortlisted, it works a 5-day trial shift.</b></div></li><li><span class="dot">3</span><div><b>Whatever they decide, you get their reasons.</b></div></li></ul>' +
-        '<div class="btn-list mt-4"><a class="btn btn-primary" href="#/jobs/' + encodeURIComponent(j.id) + '/compare">See it next to the others</a><a class="btn" href="#/makers">Back to For robot makers</a></div></div></div></div></div></div>';
+    };
+    draw();
+    $('#sf').addEventListener('submit', e => { e.preventDefault(); ui.q = $('#q').value; ui.dist = $('#dist').value; draw(); });
+    $('#dist').addEventListener('change', e => { ui.dist = e.target.value; draw(); });
+    $('#cat').addEventListener('change', e => { ui.cat = e.target.value; draw(); });
+    $('#st').addEventListener('change', e => { ui.st = e.target.value; draw(); });
+    $('#sort').addEventListener('change', e => { ui.sort = e.target.value; draw(); });
+  };
+
+  // ---------- job announcement ----------
+  V.job = id => {
+    const j = job(id); if (!j) return notFound();
+    const as = apps(j), open = isOpen(j), backed = !!S.backs[j.id] || !!j.mine;
+    const rel = (R.related[j.id] || []).filter(x => x !== j.ev);
+    const SECTIONS = [['summary', 'Summary'], ['open', 'This job is open to'], ['duties', 'Duties'], ['req', 'Requirements'], ['eval', 'How you will be evaluated'], ['apply', 'How to apply'], ['apps', `Applicants (${as.length})`]];
+    const applyBtn = open ? `<a class="usa-button apply-btn" href="#/jobs/${enc(j.id)}/apply">Apply</a>` : '';
+    view.innerHTML = `
+      <div class="band"><div class="wrap">
+        <a class="back" href="#/">‹ Back to search</a>
+        <div class="band-row"><div>
+          <h1>${esc(j.title)}</h1>
+          <div class="sub"><b>Requested by ${plural(asked(j), 'resident', 'residents')}</b><br>${esc(district(j))}<br>Reference ${esc(j.ref)}</div>
+        </div><div class="band-actions">${applyBtn}
+          <button type="button" class="usa-button usa-button--outline" id="back"${backed ? ' disabled' : ''}>${backed ? 'You asked for this job' : 'I need this done too'}</button>
+        </div></div>
+      </div></div>
+      <nav class="jobnav" aria-label="Sections of this job"><div class="wrap">${SECTIONS.map(s => `<button type="button" data-to="s-${s[0]}">${s[1]}</button>`).join('')}</div></nav>
+      <div class="wrap">${flashHTML()}<div class="layout"><div class="main">
+        <section class="card" id="s-summary"><h2>Summary</h2>
+          <h3 class="margin-top-0">Why residents asked for this job</h3>
+          ${j.ev ? quote(j.ev) + (rel.length ? accordion(`${plural(rel.length, 'more public comment', 'more public comments')} asked for the same thing`, rel.map(quoteS).join('')) : '')
+            : `<p>Posted on this site by a resident on ${nice(j.opens)}.</p>`}
+          <h3>Done well means</h3><p>${esc(j.success || 'Not given.')}</p>
+        </section>
+        <section class="card" id="s-open"><h2>This job is open to</h2>
+          <ul class="open-to"><li><b>Robots</b>Any robot, from any maker.</li><li><b>Simpler machines</b>Machines that are not robots, such as traffic lights, kiosks or dishwashers.</li><li><b>People</b>Workers, volunteers and local services.</li></ul>
+          <h3>Clarification from residents</h3><p>We will select whichever applicant does the job best. Being a robot is not an advantage.</p>
+        </section>
+        <section class="card" id="s-duties"><h2>Duties</h2>${(j.duties || []).length ? `<ul class="usa-list">${j.duties.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : `<p>${esc(j.title)}.</p>`}</section>
+        <section class="card" id="s-req"><h2>Requirements</h2><h3 class="margin-top-0">Conditions of the job</h3>
+          ${j.needs.length ? `<ul class="req">${j.needs.map(k => `<li><b>${esc(capL(k))}</b><span>${esc(D.caps[k].desc)}</span></li>`).join('')}</ul>` : '<p>None beyond the duties above.</p>'}
+          ${j.helps ? `<h3>Who it helps</h3><p>${esc(j.helps)}</p>` : ''}
+        </section>
+        <section class="card" id="s-eval"><h2>How you will be evaluated</h2>
+          <p>Residents rate every applicant on each condition of the job: meets, partly meets or does not meet.</p>
+          <p>The strongest applicants are invited to a 5-day trial shift on the real job. Residents record on how many days the work got done, and how often a person had to take over.</p>
+          <p>Residents then select one applicant. Every applicant who is not selected is told why, and robot makers can read all of these reasons on <a href="#/makers">For robot makers</a>.</p>
+        </section>
+        <section class="card" id="s-apply"><h2>How to apply</h2>
+          <ol class="usa-process-list">
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Answer the questions</h4><p>Tell residents about your robot, machine or service, and rate it against each condition of the job.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Say what it can’t do yet</h4><p>Residents see your answers. Limits you leave out will show up during the trial shift.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Send it by the closing date</h4><p>${open ? `Applications close on ${nice(j.closes)}.` : `This job closed on ${nice(j.closes)} and has been filled.`}</p></li>
+          </ol>${open ? `<a class="usa-button" href="#/jobs/${enc(j.id)}/apply">Apply for this job</a>` : ''}
+        </section>
+        <section class="card" id="s-apps"><h2>Applicants (${as.length})</h2>
+          ${as.length ? `<div class="table-wrap"><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Applicant</th><th scope="col">Type</th><th scope="col">Status</th></tr></thead><tbody>${as.map(a => `<tr><td>${esc(a.name)}${a.maker ? `<div class="text-base font-sans-2xs">${esc(a.maker)}</div>` : ''}</td><td>${KIND[a.kind]}</td><td>${stageTag(a)}</td></tr>`).join('')}</tbody></table></div>
+            <p class="margin-top-2"><a class="usa-button usa-button--outline" href="#/jobs/${enc(j.id)}/review">Review applicants</a></p>
+            <p class="usa-hint">Normally only the residents who asked for this job can review its applicants. In this prototype anyone can.</p>`
+            : '<p>No applications yet.</p>'}
+        </section>
+      </div>
+      <aside class="side"><div class="card overview"><h2>Overview</h2>${statusTag(j)}
+        <dl><dt>Open &amp; closing dates</dt><dd>${nice(j.opens)} to ${nice(j.closes)}</dd>
+          <dt>Location</dt><dd>${esc(j.place)}</dd><dt>When</dt><dd>${esc(j.when)}</dd>
+          <dt>Type of work</dt><dd>${esc(D.cats[j.cat].label)}</dd>
+          <dt>Requested by</dt><dd>${plural(asked(j), 'resident', 'residents')}</dd>
+          <dt>Applicants</dt><dd>${as.length}</dd><dt>Reference</dt><dd>${esc(j.ref)}</dd></dl>
+      </div></aside></div></div>`;
+    $$('.jobnav [data-to]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.to).scrollIntoView({block: 'start'})));
+    const back = $('#back');
+    if (back && !backed) back.addEventListener('click', () => {
+      S.backs[j.id] = 1; save();
+      say('success', '', `Thank you. ${plural(asked(j), 'resident has', 'residents have')} now asked for this job. Jobs that more residents ask for are shown first to robot makers.`);
+      V.job(id);
     });
   };
 
-  V.about = function () {
-    view.innerHTML = '<div class="container-xl"><div class="row g-4"><div class="col-lg-8">' +
-      header('Why Hire-a-Robot', 'Shenzhen’s public robots are usually placed by a district or a company: for a launch, a quota or a photo. Nobody asks the people who use the place what job needs doing.', '', '') +
-      '<div class="card mb-4"><div class="card-body">' + quote('i34') + '<p class="mt-3 mb-0">So robots direct traffic at junctions that already have traffic lights, while the jobs people ask for go unfilled. In ' + R.total + ' public comments and interview quotes we read, ' + R.p1 + ' said the robot was doing a job nobody needed, or one a simpler machine or a person did better.</p></div></div>' +
-      '<h2 class="h2 mb-3">How it works</h2><div class="card mb-4"><div class="card-body how">' +
-      [['briefcase', 'Residents post the job', 'Not the robot. Where, when, what makes it hard, and what done well means.'],
-       ['users', 'Neighbours back it', 'Jobs that many people need rise to the top, and makers see them first.'],
-       ['robot', 'Anyone can apply', 'Robots, simpler machines and people, each rated honestly on what the job needs.'],
-       ['flask', 'The best work a trial shift', 'Five days on the real job. You see how often a person had to take over.'],
-       ['clipboard-check', 'Residents choose, and say why', 'Every declined robot gets reasons. Makers see them all, so they build for real jobs.']].map(function (s, i) {
-        return '<div class="how-step"><span class="avatar cat-avatar">' + ic(s[0]) + '</span><div><b>' + (i + 1) + '. ' + s[1] + '</b><div class="text-secondary">' + s[2] + '</div></div></div>';
-      }).join('') + '</div></div>' +
-      '<h2 class="h2 mb-3">What is real</h2><div class="card mb-4"><div class="card-body"><ul class="mb-0">' +
-      '<li><b>Real:</b> every quote and its source link, the ' + R.total + ' comments and their counts, and the idea behind each job.</li>' +
-      '<li><b>Examples:</b> the job details, applicants, ratings, costs, trial results and the decisions marked “example”.</li>' +
-      '<li><b>Your data:</b> stays in this browser. “Reset demo” at the bottom clears it.</li></ul></div></div>' +
-      '<h2 class="h2 mb-3">Built with</h2><p><a href="https://github.com/tabler/tabler">Tabler</a> and <a href="https://tabler.io/icons">Tabler Icons</a> (MIT licence). Comments were translated into English, with usernames removed; key phrases were found with KeyBERT and Sentence-BERT. <a href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>.</p>' +
-      '</div><div class="col-lg-4"><div class="card detail-sticky"><div class="card-body"><div class="subhead">The other half</div><h3>Avatar volunteers</h3><p class="text-secondary">Public robots also fail at the unexpected. Volunteers at home take over when a robot gets stuck, and every take-over teaches it.</p><a href="https://da-dawit.github.io/avatar-volunteers/" class="btn w-100">Open Avatar volunteers ' + ic('external-link', 'ms-1 me-0') + '</a></div></div></div></div></div>';
+  // ---------- apply ----------
+  let ad = null;
+  V.apply = id => {
+    const j = job(id); if (!j) return notFound();
+    if (!isOpen(j)) { say('info', '', 'This job has been filled and is no longer accepting applications.'); location.replace(`#/jobs/${enc(id)}`); return; }
+    if (!ad || ad.job !== id) ad = {job: id, step: 0, name: '', maker: D.me, type: '', rate: {}, person: '', charge: '', cost: '', pitch: '', limit: '', ok: false};
+    const LAB = ['About your robot', 'Conditions of the job', 'What it needs to run', 'Check and send'];
+    const body = () => {
+      if (ad.step === 0) return field('name', 'Name of your robot', text('name', ad.name), 'The name residents will see.') +
+        field('maker', 'Made by', text('maker', ad.maker), 'Your company, lab or team.') +
+        radios('type', 'Type', ['Humanoid robot', 'Wheeled robot', 'Fixed robot or machine', 'Other'], ad.type);
+      if (ad.step === 1) return `<p>Rate your robot against each condition of the job. Residents see your answers next to every other applicant’s.</p>` +
+        (j.needs.length ? j.needs.map(k => `<div class="need-q">${radios(`r-${k}`, esc(capL(k)), [['yes', 'Meets'], ['partly', 'Partly meets'], ['no', 'Does not meet']], ad.rate[k], esc(D.caps[k].desc))}</div>`).join('') : '<p>This job has no special conditions.</p>');
+      if (ad.step === 2) return radios('person', 'Does a person need to be with it while it works?', ['No one', 'Staff on site', 'A remote operator', ['An avatar volunteer, from home', 'An avatar volunteer, working from home']], ad.person,
+          'Many robots in public places today are controlled by someone standing nearby.') +
+        `<p class="usa-hint margin-top-1">An avatar volunteer takes over through the robot’s camera when it gets stuck. <a href="https://da-dawit.github.io/avatar-volunteers/" target="_blank" rel="noopener">About Avatar volunteers</a></p>` +
+        field('charge', 'How many hours does it run between charges?', text('charge', ad.charge, 'inputmode="decimal" style="max-width:8rem"'), 'Leave blank if it runs on mains power.') +
+        radios('cost', 'Running cost', ['Low', 'Medium', 'High'], ad.cost, 'Including staff, charging and repairs.') +
+        field('pitch', 'What is it best at? (optional)', text('pitch', ad.pitch), 'One sentence.') +
+        field('limit', 'What can it not do yet?', area('limit', ad.limit), 'Residents see this. Limits you leave out will show up during the trial shift.');
+      return `<table class="usa-table usa-table--borderless check-table"><tbody>` +
+        checkRow('Name', esc(ad.name), 0) + checkRow('Made by', esc(ad.maker), 0) + checkRow('Type', esc(ad.type), 0) +
+        j.needs.map(k => checkRow(esc(capL(k)), rate(ad.rate[k]), 1)).join('') +
+        checkRow('Person with it', esc(ad.person), 2) + checkRow('Runs between charges', ad.charge ? `${esc(ad.charge)} hours` : 'Mains power', 2) +
+        checkRow('Running cost', esc(ad.cost || 'Not given'), 2) + checkRow('Best at', esc(ad.pitch || 'Not given'), 2) + checkRow('Can’t do yet', esc(ad.limit), 2) +
+        `</tbody></table><div class="usa-form-group margin-top-3"><div class="usa-checkbox"><input class="usa-checkbox__input" id="ok" type="checkbox" name="ok"${ad.ok ? ' checked' : ''}><label class="usa-checkbox__label" for="ok">I confirm these answers are accurate. I understand that residents will check them during a trial shift.</label></div></div>`;
+    };
+    const read = f => {
+      if (ad.step === 0) { ad.name = val(f, 'name'); ad.maker = val(f, 'maker'); ad.type = val(f, 'type'); }
+      if (ad.step === 1) j.needs.forEach(k => { const r = val(f, `r-${k}`); if (r) ad.rate[k] = r; });
+      if (ad.step === 2) { ad.person = val(f, 'person'); ad.charge = val(f, 'charge'); ad.cost = val(f, 'cost'); ad.pitch = val(f, 'pitch'); ad.limit = val(f, 'limit'); }
+      if (ad.step === 3) ad.ok = $('#ok', f).checked;
+    };
+    const check = () => {
+      const e = [];
+      if (ad.step === 0) { if (!ad.name) e.push(['name', 'Enter the name of your robot']); if (!ad.maker) e.push(['maker', 'Enter who made it']); if (!ad.type) e.push(['type', 'Select the type of robot']); }
+      if (ad.step === 1) j.needs.forEach(k => { if (!ad.rate[k]) e.push([`r-${k}`, `Answer “${capL(k)}”`]); });
+      if (ad.step === 2) {
+        if (!ad.person) e.push(['person', 'Say whether a person needs to be with it']);
+        if (ad.charge && !/^\d+(\.\d+)?$/.test(ad.charge)) e.push(['charge', 'Enter the hours as a number, for example 4']);
+        if (!ad.limit) e.push(['limit', 'Say what it cannot do yet']);
+      }
+      if (ad.step === 3 && !ad.ok) e.push(['ok', 'Confirm that your answers are accurate']);
+      return e;
+    };
+    const render = () => {
+      view.innerHTML = `<div class="wrap">${pageHead('Apply for this job', `${esc(j.title)} (${esc(j.place)}). Applications close on ${nice(j.closes)}.`,
+        `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a> › Apply`)}
+        <div class="card form-card margin-top-3">${steps(LAB, ad.step)}<div id="errs"></div>
+          <form id="af" novalidate>${body()}<div class="form-actions"><button type="submit" class="usa-button">${ad.step < 3 ? 'Save and continue' : 'Send application'}</button>${ad.step ? '<button type="button" class="usa-button usa-button--outline" id="prev">Back</button>' : ''}<a href="#/jobs/${enc(j.id)}">Cancel</a></div></form>
+        </div></div>`;
+      const f = $('#af');
+      if ($('#prev')) $('#prev').addEventListener('click', () => { read(f); ad.step--; render(); window.scrollTo(0, 0); });
+      $$('[data-go]', f).forEach(b => b.addEventListener('click', () => { ad.step = +b.dataset.go; render(); window.scrollTo(0, 0); }));
+      f.addEventListener('submit', ev => {
+        ev.preventDefault(); read(f);
+        if (showErrors($('#errs'), f, check())) return;
+        if (ad.step < 3) { ad.step++; render(); window.scrollTo(0, 0); return; }
+        S.n += 1;
+        const a = {id: `mine-${Date.now()}`, name: ad.name, maker: ad.maker, type: ad.type, kind: 'robot', rate: Object.assign({}, ad.rate), person: ad.person,
+          charge: ad.charge ? `${ad.charge} hours` : 'Mains power', cost: ad.cost || 'Not given', pitch: ad.pitch, limit: ad.limit, mine: true, applied: today()};
+        (S.extra[j.id] = S.extra[j.id] || []).push(a); save(); ad = null;
+        const others = apps(j).filter(b => b.id !== a.id);
+        view.innerHTML = `<div class="wrap">${pageHead('Application received', '', `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a>`)}
+          <div class="card form-card margin-top-2">${alertBox('success', 'Your application has been sent', `${esc(a.name)}, for “${esc(j.title)}”. Reference ${esc(j.ref)}-${pad(S.n)}.`)}
+          <h2 class="margin-top-3">What happens next</h2>
+          <ol class="usa-process-list margin-top-2">
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents review the applications</h4><p>They compare your answers with ${others.length ? `${plural(others.length, 'other applicant', 'other applicants')}: ${others.map(b => esc(b.name)).join(', ')}` : 'any other applicants'}.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Trial shift</h4><p>If yours is one of the strongest, it works the real job for 5 days. Residents record how often a person had to take over.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Decision</h4><p>Residents select one applicant. If yours is not selected, you will be told why.</p></li>
+          </ol>
+          <div class="form-actions"><a class="usa-button" href="#/applications">Track this application</a><a class="usa-button usa-button--outline" href="#/">Search more jobs</a></div></div></div>`;
+        document.title = 'Application received | Hire-a-Robot'; window.scrollTo(0, 0);
+      });
+    };
+    render();
+  };
+
+  // ---------- review applicants (residents) ----------
+  const trialCell = (j, a) => {
+    if (!S.trials[a.id]) return stage(a) === 'trial' ? `<button type="button" class="usa-button usa-button--outline" data-run="${a.id}">Record trial results</button><span class="src">Simulated from the ratings above</span>` : '<span class="text-base">Not invited</span>';
+    const t = trial(j, a);
+    return `<div class="trial">Work done on <b>${t.days} of 5 days</b>. ${stepIn(t.hand, true)}` +
+      (t.no.length || t.part.length ? `<ul>${t.no.map(k => `<li>Could not meet: ${esc(capL(k).toLowerCase())}</li>`).join('')}${t.part.map(k => `<li>Partly met: ${esc(capL(k).toLowerCase())}</li>`).join('')}</ul>` : '<div>No problems recorded.</div>') + '</div>';
+  };
+  const decisionCell = (j, a) => {
+    const s = stage(a), d = S.declines[a.id], base = `#/jobs/${enc(j.id)}/review/${enc(a.id)}`;
+    let out = stageTag(a);
+    if (s === 'declined' && d) out += `<div class="margin-top-1 font-sans-2xs">${d.reasons.map(reasonText).map(esc).join('; ')}${d.note ? `<br>“${esc(d.note)}”` : ''}</div>`;
+    out += '<div class="acts">';
+    if (s === 'applied') out += `<button type="button" class="usa-button" data-invite="${a.id}">Invite to trial shift</button><a class="usa-button usa-button--outline" href="${base}/not-selected">Not selected</a>`;
+    if (s === 'trial') out += `<a class="usa-button" href="${base}/select">Select for the job</a><a class="usa-button usa-button--outline" href="${base}/not-selected">Not selected</a>`;
+    if (s === 'hired' || s === 'declined') out += `<button type="button" class="usa-button usa-button--unstyled" data-undo="${a.id}">Undo</button>`;
+    return out + '</div>';
+  };
+  V.review = id => {
+    const j = job(id); if (!j) return notFound();
+    const as = apps(j), h = hiredApp(j);
+    const sel = a => (h && h.id === a.id ? ' class="sel"' : '');
+    const cells = fn => as.map(a => `<td${sel(a)}>${fn(a)}</td>`).join('');
+    const grp = t => `<tr class="grp"><th colspan="${as.length + 1}" scope="colgroup">${t}</th></tr>`;
+    const row = (label, fn) => `<tr><th class="rowh" scope="row">${label}</th>${cells(fn)}</tr>`;
+    const limit = a => esc(a.limit) + srcLine(a) + (a.avatar ? '<span class="src">See <a href="https://da-dawit.github.io/avatar-volunteers/" target="_blank" rel="noopener">Avatar volunteers</a></span>' : '');
+    const table = `<div class="table-wrap desk-only"><table class="usa-table compare"><thead><tr><th class="rowh" scope="col">${plural(as.length, 'applicant', 'applicants')}</th>${as.map(a => `<th scope="col"${sel(a)}>${esc(a.name)}<span class="kind">${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}</span></th>`).join('')}</tr></thead><tbody>` +
+      grp('Conditions of the job') + j.needs.map(k => row(esc(capL(k)), a => rate((a.rate || {})[k]))).join('') + row('Total', a => tallyText(j, a)) +
+      grp('What it needs to run') + row('Person with it', a => esc(a.person)) + row('Runs for', a => esc(a.charge)) + row('Running cost', a => esc(a.cost)) +
+      grp('In the applicant’s words') + row('Best at', a => esc(a.pitch || 'Not given')) + row('Can’t do yet', limit) +
+      grp('5-day trial shift') + row('Result', a => trialCell(j, a)) +
+      grp('Decision') + row('Status', a => decisionCell(j, a)) + '</tbody></table></div>';
+    const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
+    const cards = `<div class="mobile-only">${as.map(a => `<div class="app-card"${h && h.id === a.id ? ' style="border-color:#00712c"' : ''}>
+        <div><h3>${esc(a.name)}</h3><div class="text-base font-sans-2xs">${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}</div></div>
+        <div><b>Conditions of the job</b>${j.needs.map(k => kv(esc(capL(k)), rate((a.rate || {})[k]))).join('')}</div>
+        <div><b>What it needs to run</b>${kv('Person with it', esc(a.person))}${kv('Runs for', esc(a.charge))}${kv('Running cost', esc(a.cost))}</div>
+        <div><b>Best at</b><p class="margin-y-05">${esc(a.pitch || 'Not given')}</p><b>Can’t do yet</b><p class="margin-y-05">${limit(a)}</p></div>
+        <div><b>5-day trial shift</b><div class="margin-top-05">${trialCell(j, a)}</div></div>
+        <div>${decisionCell(j, a)}</div></div>`).join('')}</div>`;
+    view.innerHTML = `<div class="wrap">${pageHead('Review applicants', `${esc(j.title)} (${esc(j.place)})`,
+      `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a> › Review applicants`)}
+      ${flashHTML()}
+      <div class="card margin-top-2"><div class="grid-row grid-gap-lg">
+        <div class="tablet:grid-col-6"><h2 class="margin-top-0 font-sans-md">Done well means</h2><p class="margin-top-1">${esc(j.success || 'Not given.')}</p></div>
+        <div class="tablet:grid-col-6"><h2 class="margin-top-0 font-sans-md">How to decide</h2><p class="margin-top-1">Invite the strongest applicants to a 5-day trial shift, then select one. Everyone you don’t select is told why.</p></div>
+      </div></div>
+      ${as.length ? table + cards : '<div class="card"><p>No applications yet.</p></div>'}</div>`;
+    $$('[data-run]').forEach(b => b.addEventListener('click', () => { S.trials[b.dataset.run] = true; save(); V.review(id); }));
+    $$('[data-invite]').forEach(b => b.addEventListener('click', () => {
+      const a = as.find(x => x.id === b.dataset.invite); S.stages[a.id] = 'trial'; save();
+      say('success', '', `${esc(a.name)} has been invited to a 5-day trial shift.`); V.review(id);
+    }));
+    $$('[data-undo]').forEach(b => b.addEventListener('click', () => {
+      const a = as.find(x => x.id === b.dataset.undo);
+      S.stages[a.id] = S.trials[a.id] ? 'trial' : 'applied'; delete S.declines[a.id]; save();
+      say('info', '', `Decision on ${esc(a.name)} undone.`); V.review(id);
+    }));
+  };
+
+  V.notSelected = (id, appId) => {
+    const j = job(id), a = j && apps(j).find(x => x.id === appId); if (!a) return notFound();
+    const prev = S.declines[a.id];
+    view.innerHTML = `<div class="wrap">${pageHead(`Why was ${esc(a.name)} not selected?`, `For “${esc(j.title)}”. Your reasons are sent to ${esc(whoFor(a))}${a.kind === 'robot' ? ', and added to what robot makers see on For robot makers' : ''}.`,
+      `<a href="#/jobs/${enc(j.id)}/review">Review applicants</a> › Not selected`)}
+      <div class="card form-card margin-top-3"><div id="errs"></div><form id="nf" novalidate>
+        ${checks('reason', 'Reasons', D.reasons.map(r => [r.id, r.text]), prev ? prev.reasons : [], 'Select all that apply.')}
+        ${field('note', 'Message to the maker (optional)', area('note', prev ? prev.note : ''), 'For example: it stopped working every time it rained.')}
+        <div class="form-actions"><button type="submit" class="usa-button">Send reasons</button><a href="#/jobs/${enc(j.id)}/review">Cancel</a></div>
+      </form></div></div>`;
+    $('#nf').addEventListener('submit', e => {
+      e.preventDefault(); const f = e.target, rs = vals(f, 'reason');
+      if (showErrors($('#errs'), f, rs.length ? [] : [['reason', 'Select at least one reason, so the maker knows what to fix']])) return;
+      S.stages[a.id] = 'declined'; S.declines[a.id] = {reasons: rs, note: val(f, 'note'), at: today()}; save();
+      say('success', '', `${esc(a.name)} was not selected. Your reasons were sent to ${esc(whoFor(a))}.${a.kind === 'robot' ? ' Robot makers can now read them on <a href="#/makers">For robot makers</a>.' : ''}`);
+      location.hash = `#/jobs/${enc(j.id)}/review`;
+    });
+  };
+
+  V.select = (id, appId) => {
+    const j = job(id), a = j && apps(j).find(x => x.id === appId); if (!a) return notFound();
+    const cur = hiredApp(j), t = S.trials[a.id] ? trial(j, a) : null;
+    view.innerHTML = `<div class="wrap">${pageHead(`Select ${esc(a.name)} for this job?`, `For “${esc(j.title)}”.`, `<a href="#/jobs/${enc(j.id)}/review">Review applicants</a> › Select`)}
+      <div class="card form-card margin-top-3">
+        <table class="usa-table usa-table--borderless check-table"><tbody>
+          ${checkRow('Applicant', `${esc(a.name)} (${KIND[a.kind]})`)}${checkRow('Conditions of the job', tallyText(j, a))}
+          ${checkRow('Trial shift', t ? `Work done on ${t.days} of 5 days. ${stepIn(t.hand)}` : 'Not recorded')}
+          ${checkRow('Person with it', esc(a.person))}${checkRow('Running cost', esc(a.cost))}
+        </tbody></table>
+        ${cur && cur.id !== a.id ? `<p>This replaces ${esc(cur.name)}, who goes back to the trial shift stage.</p>` : ''}
+        ${a.kind === 'robot' ? '<p>If you select a robot, its maker must report back to residents after 4 weeks: hours worked, failures, and how often a person had to take over.</p>' : ''}
+        <div class="form-actions"><button type="button" class="usa-button" id="yes">Select ${esc(a.name)}</button><a href="#/jobs/${enc(j.id)}/review">Cancel</a></div>
+      </div></div>`;
+    $('#yes').addEventListener('click', () => {
+      if (cur && cur.id !== a.id) S.stages[cur.id] = 'trial';
+      S.stages[a.id] = 'hired'; delete S.declines[a.id]; save();
+      say('success', '', `${esc(a.name)} has been selected. The job is now marked as filled.`);
+      location.hash = `#/jobs/${enc(j.id)}/review`;
+    });
+  };
+
+  // ---------- my applications (robot maker) ----------
+  const track = a => {
+    const s = stage(a), tried = !!S.trials[a.id];
+    const L = ['Received', 'Reviewed', 'Trial shift', s === 'hired' ? 'Selected' : s === 'declined' ? 'Not selected' : 'Decision'];
+    const c = s === 'applied' ? ['done', 'now', '', ''] : s === 'trial' ? ['done', 'done', 'now', ''] : s === 'hired' ? ['done', 'done', 'done', 'good'] : ['done', 'done', tried ? 'done' : 'skip', 'bad'];
+    return `<ol class="track" aria-label="Application progress">${L.map((l, i) => `<li class="${c[i]}">${l}${c[i] === 'done' ? '<span class="usa-sr-only"> (done)</span>' : c[i] === 'now' ? '<span class="usa-sr-only"> (current)</span>' : ''}</li>`).join('')}</ol>`;
+  };
+  V.applications = () => {
+    const mine = allApps().filter(x => x.a.maker === D.me || x.a.mine).sort((x, y) => (y.a.applied || '').localeCompare(x.a.applied || ''));
+    view.innerHTML = `<div class="wrap">${pageHead('My applications', `Signed in as <b>${esc(D.me)}</b>, an example robot-maker account.`)}
+      ${flashHTML()}
+      <div class="card margin-top-3">${mine.length ? mine.map(({j, a}) => {
+        const s = stage(a), d = S.declines[a.id], t = S.trials[a.id] ? trial(j, a) : null;
+        return `<div class="app-status"><h3><a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a></h3>
+          <p class="meta">${esc(a.name)} · Applied ${nice(a.applied)} · Reference ${esc(j.ref)}</p>${track(a)}
+          ${t ? `<p class="margin-top-1 margin-bottom-0">Trial shift: work done on ${t.days} of 5 days. ${stepIn(t.hand)}</p>` : ''}
+          ${s === 'declined' && d ? `<div class="reasons"><b>Reasons from residents</b>${d.at ? `, ${nice(d.at)}` : ''}<ul>${d.reasons.map(r => `<li>${esc(reasonText(r))}</li>`).join('')}</ul>${d.note ? `<p>“${esc(d.note)}”</p>` : ''}</div>` : ''}
+          ${s === 'hired' ? '<p class="margin-top-1 margin-bottom-0">Selected. Please report back to residents after 4 weeks: hours worked, failures, and how often a person had to take over.</p>' : ''}
+        </div>`;
+      }).join('') : '<p>You have not applied for any jobs yet.</p>'}</div>
+      <p><a class="usa-button" href="#/">Search jobs</a></p></div>`;
+  };
+
+  // ---------- for robot makers ----------
+  V.makers = () => {
+    const js = jobs().slice().sort((a, b) => asked(b) - asked(a));
+    const capN = {}; jobs().forEach(j => j.needs.forEach(k => { capN[k] = (capN[k] || 0) + 1; }));
+    const caps = Object.keys(capN).sort((a, b) => capN[b] - capN[a]);
+    const declined = allApps().filter(x => x.a.kind === 'robot' && stage(x.a) === 'declined' && S.declines[x.a.id])
+      .sort((x, y) => (S.declines[y.a.id].at || '').localeCompare(S.declines[x.a.id].at || ''));
+    const rn = {}; declined.forEach(x => S.declines[x.a.id].reasons.forEach(r => { rn[r] = (rn[r] || 0) + 1; }));
+    const rs = Object.keys(rn).sort((a, b) => rn[b] - rn[a]);
+    const short = t => t.length > 150 ? `${t.slice(0, 147).replace(/\s+\S*$/, '')}…` : t;
+    view.innerHTML = `<div class="wrap">${pageHead('For robot makers', `What Shenzhen residents are asking for, and why robots were not selected. Built from ${R.total} public comments and interview quotes, and from every decision made on Hire-a-Robot.`)}
+      <div class="layout"><div class="main">
+        <section class="card"><h2>Jobs residents are asking for</h2><div class="table-wrap"><table class="usa-table usa-table--borderless">
+          <thead><tr><th scope="col">Job</th><th scope="col">District</th><th scope="col" class="num">Residents asking</th><th scope="col" class="num">Applicants</th><th scope="col">Status</th></tr></thead>
+          <tbody>${js.map(j => `<tr><td><a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a></td><td>${esc(j.area)}</td><td class="num">${asked(j)}</td><td class="num">${apps(j).length}</td><td>${statusTag(j)}</td></tr>`).join('')}</tbody></table></div>
+          <p class="usa-hint margin-top-1">Residents asking: public comments that asked for the job, plus residents who asked for it on this site.</p></section>
+        <section class="card"><h2>Why robots were not selected</h2>
+          ${rs.length ? `<div class="table-wrap"><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Reason given by residents</th><th scope="col" class="num">Times</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(reasonText(r))}</td><td class="num">${rn[r]}</td></tr>`).join('')}</tbody></table></div>
+            <h3>Latest messages from residents</h3>${declined.slice(0, 5).map(x => { const d = S.declines[x.a.id]; return `<div class="quote-s"><p><b>${esc(x.a.name)}</b>, for <a href="#/jobs/${enc(x.j.id)}">${esc(x.j.title)}</a>${d.at ? `, ${nice(d.at)}` : ''}</p><p>${d.note ? `“${esc(d.note)}”` : `<span class="text-base">${d.reasons.map(reasonText).map(esc).join('; ')}</span>`}</p></div>`; }).join('')}`
+            : '<p>No robots have been turned down yet.</p>'}
+        </section>
+        <section class="card"><h2>What ${R.total} people said about public robots</h2><div class="table-wrap"><table class="usa-table usa-table--borderless">
+          <thead><tr><th scope="col">What they said</th><th scope="col" class="num">Comments</th><th scope="col">Example</th></tr></thead>
+          <tbody>${R.codes.map(c => { const v = R.quotes[c.eg]; return `<tr><td>${esc(c.label)}</td><td class="num">${c.n}</td><td>${v ? `“${esc(short(v.text))}”<span class="src">${esc(v.who)}${v.url ? `. <a href="${esc(v.url)}" target="_blank" rel="noopener">Original (Chinese)</a>` : ''}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+          <p class="usa-hint margin-top-1">106 online comments and 50 interview quotes from 2016 to 2026, translated into English and coded by hand. One comment can say more than one thing. This is not a representative sample.</p></section>
+      </div><aside class="side">
+        <div class="card"><h2 class="font-sans-lg">Conditions that come up most</h2><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Condition</th><th scope="col" class="num">Jobs</th></tr></thead>
+          <tbody>${caps.map(k => `<tr><td>${esc(capL(k))}</td><td class="num">${capN[k]} of ${jobs().length}</td></tr>`).join('')}</tbody></table></div>
+        <div class="card"><h2 class="font-sans-lg">Apply for a job</h2><p>Robots are rated against the same conditions as simpler machines and people.</p><a class="usa-button" href="#/">Search jobs</a></div>
+      </aside></div></div>`;
+  };
+
+  // ---------- post a job (residents) ----------
+  let pd = null;
+  V.post = () => {
+    if (!pd) pd = {step: 0, title: '', cat: '', duties: '', district: '', place: '', times: [], often: '', needs: [], success: '', helps: ''};
+    const LAB = ['The job', 'Where and when', 'What it takes', 'Check and post'];
+    const body = () => {
+      if (pd.step === 0) return field('title', 'What job needs doing?', text('title', pd.title), 'Describe the work. For example: carry shopping up the stairs for older residents.') +
+        radios('cat', 'Type of work', Object.entries(D.cats).map(([k, c]) => [k, c.label]), pd.cat) +
+        field('duties', 'Duties (optional)', area('duties', pd.duties, 4), 'One duty per line.');
+      if (pd.step === 1) return field('district', 'District', `<select class="usa-select" id="district" name="district"><option value="">Select a district</option>${D.districts.map(d => `<option${pd.district === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select>`) +
+        field('place', 'Place', text('place', pd.place), 'For example: Hubei old village, building 12.') +
+        checks('times', 'When does it need doing?', ['Early morning', 'Daytime', 'Evening', 'Overnight'], pd.times, 'Select all that apply.') +
+        radios('often', 'How often?', ['Every day', 'Weekdays', 'Weekends', 'Once'], pd.often);
+      if (pd.step === 2) return checks('needs', 'Which of these does the job need?', Object.entries(D.caps).map(([k, c]) => [k, c.label, c.desc]), pd.needs, 'Every applicant will be rated on these. Select all that apply.', true) +
+        field('success', 'What does a job done well look like?', area('success', pd.success), 'For example: their shopping is home by noon and nothing is dropped.') +
+        field('helps', 'Who would it help? (optional)', text('helps', pd.helps));
+      return `<table class="usa-table usa-table--borderless check-table"><tbody>` +
+        checkRow('Job', esc(pd.title), 0) + checkRow('Type of work', esc(D.cats[pd.cat].label), 0) + checkRow('Duties', pd.duties ? esc(pd.duties).replace(/\n/g, '<br>') : 'Not given', 0) +
+        checkRow('Place', `${esc(pd.place)}, ${esc(pd.district)}`, 1) + checkRow('When', `${esc(pd.times.join(', '))}. ${esc(pd.often)}.`, 1) +
+        checkRow('Conditions', pd.needs.length ? pd.needs.map(k => esc(capL(k))).join('<br>') : 'None', 2) + checkRow('Done well means', esc(pd.success), 2) + checkRow('Who it helps', esc(pd.helps || 'Not given'), 2) +
+        `</tbody></table><p class="margin-top-3">Your job will be open for applications for 21 days. Other residents can ask for it too.</p>`;
+    };
+    const read = f => {
+      if (pd.step === 0) { pd.title = val(f, 'title'); pd.cat = val(f, 'cat'); pd.duties = val(f, 'duties'); }
+      if (pd.step === 1) { pd.district = val(f, 'district'); pd.place = val(f, 'place'); pd.times = vals(f, 'times'); pd.often = val(f, 'often'); }
+      if (pd.step === 2) { pd.needs = vals(f, 'needs'); pd.success = val(f, 'success'); pd.helps = val(f, 'helps'); }
+    };
+    const check = () => {
+      const e = [];
+      if (pd.step === 0) { if (!pd.title) e.push(['title', 'Enter the job that needs doing']); if (!pd.cat) e.push(['cat', 'Select the type of work']); }
+      if (pd.step === 1) { if (!pd.district) e.push(['district', 'Select the district']); if (!pd.place) e.push(['place', 'Enter the place']); if (!pd.times.length) e.push(['times', 'Select when it needs doing']); if (!pd.often) e.push(['often', 'Select how often']); }
+      if (pd.step === 2 && !pd.success) e.push(['success', 'Say what a job done well looks like']);
+      return e;
+    };
+    const render = () => {
+      view.innerHTML = `<div class="wrap">${pageHead('Post a job', 'Ask for a job that needs doing in a public place near you. Robots, simpler machines and people can apply, and residents choose.', '<a href="#/">Search jobs</a> › Post a job')}
+        <div class="card form-card margin-top-3">${steps(LAB, pd.step)}<div id="errs"></div>
+          <form id="pf" novalidate>${body()}<div class="form-actions"><button type="submit" class="usa-button">${pd.step < 3 ? 'Save and continue' : 'Post job'}</button>${pd.step ? '<button type="button" class="usa-button usa-button--outline" id="prev">Back</button>' : ''}<a href="#/">Cancel</a></div></form>
+        </div></div>`;
+      const f = $('#pf');
+      if ($('#prev')) $('#prev').addEventListener('click', () => { read(f); pd.step--; render(); window.scrollTo(0, 0); });
+      $$('[data-go]', f).forEach(b => b.addEventListener('click', () => { pd.step = +b.dataset.go; render(); window.scrollTo(0, 0); }));
+      f.addEventListener('submit', ev => {
+        ev.preventDefault(); read(f);
+        if (showErrors($('#errs'), f, check())) return;
+        if (pd.step < 3) { pd.step++; render(); window.scrollTo(0, 0); return; }
+        S.n += 1;
+        const t = today();
+        const j = {id: `p${Date.now()}`, ref: `HR-${String(107 + S.n).padStart(4, '0')}`, opens: t, closes: addDays(t, 21), cat: pd.cat,
+          title: pd.title.charAt(0).toUpperCase() + pd.title.slice(1), area: pd.district, place: `${pd.place}, ${pd.district}`,
+          when: `${pd.times.join(', ')}, ${pd.often.toLowerCase()}`, duties: pd.duties.split('\n').map(s => s.trim()).filter(Boolean),
+          needs: pd.needs, success: pd.success, helps: pd.helps, apps: [], mine: true};
+        S.posted.unshift(j); save(); pd = null;
+        view.innerHTML = `<div class="wrap">${pageHead('Job posted', '', '<a href="#/">Search jobs</a> › Post a job')}
+          <div class="card form-card margin-top-2">${alertBox('success', 'Your job is now open for applications', `${esc(j.title)}. Reference ${esc(j.ref)}. Applications close on ${nice(j.closes)}.`)}
+          <h2 class="margin-top-3">What happens next</h2>
+          <ol class="usa-process-list margin-top-2">
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Other residents ask for it too</h4><p>Jobs that more residents ask for are shown first to robot makers.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Robot makers, suppliers and local services apply</h4><p>Each is rated on ${j.needs.length ? j.needs.map(k => esc(capL(k).toLowerCase())).join(', ') : 'the job itself'}.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">You invite the strongest to a 5-day trial shift</h4><p>You see how often a person had to take over.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">You select one, and tell the others why</h4><p>Robot makers see every reason.</p></li>
+          </ol>
+          <div class="form-actions"><a class="usa-button" href="#/jobs/${enc(j.id)}">View your job</a><a class="usa-button usa-button--outline" href="#/">Search jobs</a></div></div></div>`;
+        document.title = 'Job posted | Hire-a-Robot'; window.scrollTo(0, 0);
+      });
+    };
+    render();
+  };
+
+  // ---------- about ----------
+  V.about = () => {
+    view.innerHTML = `<div class="wrap">${pageHead('About Hire-a-Robot', 'A student prototype from the Taejae University civic course with Shenzhen University, December 2026.')}
+      <div class="layout"><div class="main">
+        <section class="card"><h2>Why it exists</h2>
+          <p>Shenzhen’s public robots are usually placed by a district or a company, often for a launch, a quota or a photo. The people who use the place are rarely asked what job needs doing.</p>
+          ${quote('i34')}
+          <p class="margin-top-2">So robots direct traffic at junctions that already have traffic lights, while the jobs residents ask for go unfilled. Of the ${R.total} public comments and interview quotes we coded, ${R.p1} said the robot was doing a job nobody needed, or a job that a simpler machine or a person did better.</p>
+          <p>Hire-a-Robot turns this around. Residents say what job needs doing, and a robot has to win the job against the alternatives.</p>
+        </section>
+        <section class="card"><h2>How it works</h2><ol class="usa-process-list">
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents post a job</h4><p>Where, when, what makes it hard, and what a job done well looks like.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Other residents ask for it too</h4><p>Jobs that more residents ask for are shown first to robot makers.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Robots, simpler machines and people apply</h4><p>Each is rated against the same conditions of the job.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">The strongest work a 5-day trial shift</h4><p>Residents record how often a person had to take over.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents select one, and say why</h4><p>Every robot that is not selected gets reasons. Robot makers can read all of them.</p></li>
+        </ol></section>
+        <section class="card"><h2>What is real</h2><ul class="usa-list">
+          <li><b>Real:</b> every quote, with a link to where it was published, and the counts from the ${R.total} comments and interview quotes we coded.</li>
+          <li><b>Examples:</b> the jobs, dates, applicants, ratings, trial results, decisions and the Sample Robotics account. The trial results are worked out from the ratings.</li>
+          <li><b>Your data:</b> anything you post, send or decide is saved only in this browser. “Reset demo” at the bottom of the page clears it.</li>
+        </ul></section>
+        <section class="card"><h2>How it was made</h2>
+          <p>The pages use the <a href="https://designsystem.digital.gov/">U.S. Web Design System</a> (public domain), and their layout follows the USAJOBS job search and job announcement pages. Font: Source Sans Pro (SIL Open Font License). Icons: Material Icons (Apache 2.0). All of it is served from this site.</p>
+          <p>Comments were translated into English and usernames removed. Key phrases were found with KeyBERT and Sentence-BERT, and every comment was then coded by hand. <a href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>.</p>
+        </section>
+      </div><aside class="side"><div class="card"><h2 class="font-sans-lg">Avatar volunteers</h2><p>Our second prototype. Robots in public places fail when something unexpected happens. Volunteers at home take over when a robot gets stuck.</p><a class="usa-button usa-button--outline" href="https://da-dawit.github.io/avatar-volunteers/">Open Avatar volunteers</a></div></aside></div></div>`;
   };
 
   // ---------- router ----------
-  function route() {
-    var h = location.hash.replace(/^#\/?/, '').split('/');
-    var nav = h[0] || 'jobs';
-    if (h[0] === 'jobs' && h[2] === 'compare') V.compare(decodeURIComponent(h[1]));
-    else if (h[0] === 'jobs' || !h[0]) V.jobs(h[1] ? decodeURIComponent(h[1]) : null);
-    else if (h[0] === 'apply') { nav = 'makers'; V.apply(h[1] ? decodeURIComponent(h[1]) : null); }
-    else if (V[h[0]]) V[h[0]]();
-    else V.jobs(null);
-    if (nav === 'post') nav = '';
-    $$('.site-nav .nav-item').forEach(function (li) { li.classList.toggle('active', li.getAttribute('data-nav') === (h[0] === 'jobs' || !h[0] ? 'jobs' : nav)); });
-    var menu = $('#nav-menu'); if (menu) menu.classList.remove('show');
-    var t = $('h1', view); document.title = (t ? t.textContent + ' · ' : '') + 'Hire-a-Robot';
-    if (!(h[0] === 'jobs' && h[1] && !h[2] && window.innerWidth >= 992)) window.scrollTo(0, 0);
-  }
+  const route = () => {
+    const h = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+    let nav = 'jobs';
+    if (!h[0] || (h[0] === 'jobs' && !h[1])) V.search();
+    else if (h[0] === 'jobs') {
+      if (h[2] === 'apply') V.apply(h[1]);
+      else if (h[2] === 'review' && h[4] === 'not-selected') V.notSelected(h[1], h[3]);
+      else if (h[2] === 'review' && h[4] === 'select') V.select(h[1], h[3]);
+      else if (h[2] === 'review' || h[2] === 'compare') V.review(h[1]);
+      else V.job(h[1]);
+    } else if (h[0] === 'apply') { location.replace(h[1] ? `#/jobs/${enc(h[1])}/apply` : '#/'); return; }
+    else if (h[0] === 'board') { location.replace('#/applications'); return; }
+    else if (['post', 'applications', 'makers', 'about'].includes(h[0])) { nav = h[0]; V[h[0]](); }
+    else notFound();
+    $$('.top-nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === nav));
+    $('#top-nav').classList.remove('open'); $('.menu-btn').setAttribute('aria-expanded', 'false');
+    const t = $('h1', view);
+    document.title = `${t ? t.textContent : 'Search jobs'} | Hire-a-Robot`;
+    window.scrollTo(0, 0);
+    view.focus({preventScroll: true});
+  };
   window.addEventListener('hashchange', route);
-  fillIcons(document);
-  $('.navbar-toggler').addEventListener('click', function () { var m = $('#nav-menu'); m.classList.toggle('show'); this.setAttribute('aria-expanded', m.classList.contains('show')); });
-  $$('[data-reset]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); if (confirm('Reset the demo? This clears everything you did on this device.')) { localStorage.removeItem(KEY); S = fresh(); location.hash = '#/jobs'; route(); toast('Demo reset.'); } }); });
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.usa-accordion__button');
+    if (b) {
+      const t = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') === 'true';
+      b.setAttribute('aria-expanded', String(!open)); if (t) t.hidden = open;
+    }
+  });
+  $('.proto-toggle').addEventListener('click', e => {
+    const b = e.currentTarget, open = b.getAttribute('aria-expanded') === 'true';
+    b.setAttribute('aria-expanded', String(!open)); $('#proto-more').hidden = open;
+  });
+  $('.menu-btn').addEventListener('click', e => {
+    const m = $('#top-nav'); m.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(m.classList.contains('open')));
+  });
+  $$('[data-reset]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    if (!window.confirm('Reset the demo? This clears everything you did on this device.')) return;
+    try { localStorage.removeItem(KEY); } catch (err) { /* ignore */ }
+    S = fresh(); ad = null; pd = null;
+    say('info', '', 'The demo has been reset.');
+    if (location.hash === '#/' || location.hash === '') route(); else location.hash = '#/';
+  }));
   route();
 })();
