@@ -6,24 +6,25 @@ Shenzhen's public robots are usually placed for a launch, a quota or a photo, no
 
 Live: https://da-dawit.github.io/hire-a-robot/
 
-Sister service: [Avatar volunteers](https://da-dawit.github.io/avatar-volunteers/)
+Volunteering is now part of this site (`#/volunteer`): local volunteers stand by a robot on its trial shift and take over when it gets stuck, or record everyday tasks at home with a UMI gripper so robots can learn them.
 
 ## Pages
 
 - **Search jobs** (`#/`): jobs residents asked for, with keyword, district, type and status filters.
 - **Job announcement** (`#/jobs/<id>`): the resident comment the job came from, duties, the place (details with numbers, and photos residents can add), the conditions of the job with their fixed tests, how applicants are evaluated, and the applicants. Residents can add "I need this done too".
 - **Apply** (`#/jobs/<id>/apply`): five steps. A plain-words description (technical words must be explained in brackets), a demonstration video with where it was filmed and whether anyone controlled it, a PDF specification sheet and test reports, then a number for each test, where it was tested and which file shows it.
-- **Review applicants** (`#/jobs/<id>/review`): robots, simpler machines and people side by side, with each result against the test, where it was tested, the video and the documents, and a list of robot words in plain English. Invite applicants to a trial shift, record the results, then select one. Anyone not selected gets reasons.
+- **Review applicants** (`#/jobs/<id>/review`): a shortlist with tests met, where they were tested, the trial shift and status. Each application opens on its own page (`#/jobs/<id>/review/<applicant>`): plain words, test results, video, documents, and the decision (trial shift, select, or not selected with reasons).
 - **My applications** (`#/applications`): an example robot maker's applications, their status, and the reasons they were given.
 - **Post a job** (`#/post`): five steps for residents. What the place is like (with numbers and photos), what makes the job hard, then how hard, in everyday words. Each answer becomes a fixed test, shown as they type.
-- **For robot makers** (`#/makers`): the most-requested jobs, the toughest tests residents have set, why robots were not selected, and what 156 people said.
+- **For robot makers** (`#/makers`): the most-requested jobs, the hardest tests residents have set, why robots were not selected, and what 156 people said.
+- **Volunteer** (`#/volunteer`): two local roles and the open tasks for each job, with a sign-up form.
 - **About** (`#/about`)
 
 ## Closing the gap between residents and robot makers
 
 Residents never need to know technical terms, and robot makers know exactly what to show:
 
-- **Plain words become fixed tests.** "Heavy rain, like a summer afternoon storm" becomes "keeps working through 60 minutes of heavy rain (about 10 mm an hour)". The idea follows NIST's standard test methods for response robots, which turn what firefighters and police need into tests any robot can be measured against.
+- **Plain words become fixed tests.** "Heavy rain, like a summer storm" becomes "60 minutes of heavy rain (10 mm an hour)". The idea follows NIST's standard test methods for response robots, which turn what firefighters and police need into tests any robot can be measured against.
 - **Numbers and photos of the place**, like a site visit in a public tender.
 - **A plain-words description from makers**, like the plain English summary research funders ask for. The form flags words like LiDAR, SLAM or IP54 until they are explained in brackets.
 - **Where a result comes from is always shown**: a lab or showroom, a similar place, or a real job.
@@ -33,7 +34,7 @@ Residents never need to know technical terms, and robot makers know exactly what
 - Every quote is a real public comment or interview quote, translated into English and linked to the original. Usernames are removed.
 - Place photos are real photos of similar places in Shenzhen, from Wikimedia Commons (CC0, and one CC BY-SA 4.0), credited under each photo.
 - The counts come from 156 comments and quotes (106 online comments, 50 interview quotes, 2016 to 2026), coded by hand. This is not a representative sample.
-- Jobs, place details, applicants, test results, videos, documents, costs, trial results and decisions are examples. The PDFs in `assets/examples/` are marked as example documents.
+- Jobs, place details, applicants, test results, videos, documents, costs, trial results, decisions and volunteer tasks are examples. The PDFs in `assets/examples/` are marked as example documents.
 - What you do is saved only in your browser: answers in localStorage, uploaded files in IndexedDB. Nothing is uploaded anywhere. "Reset demo" in the footer clears both.
 
 ## Files
@@ -57,4 +58,5 @@ python src/build.py path/to/voices.js
 - [U.S. Web Design System](https://github.com/uswds/uswds) 3.14.0 (CSS only), public domain. Icons in the stylesheet are Material Icons, Apache 2.0 licence.
 - [Source Sans Pro](https://github.com/adobe-fonts/source-sans), SIL Open Font Licence.
 - The page layout follows the pattern of public job-application sites such as USAJOBS.
+- UMI is the Universal Manipulation Interface (Chi et al., Stanford, Columbia and Toyota Research Institute, 2024). No UMI files or code are used here.
 - This prototype is not connected to any government or robot company.

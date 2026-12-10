@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const D = window.HAR, R = window.RESEARCH;
-  const KEY = 'hire-a-robot:v4';
+  const KEY = 'hire-a-robot:v5';
   const view = document.getElementById('view');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -30,7 +30,7 @@
   const icon = n => `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[n]}</svg>`;
 
   // ---------- state ----------
-  const fresh = () => Object.assign(JSON.parse(JSON.stringify(D.seed)), {backs: {}, posted: [], extra: {}, photos: {}, n: 0});
+  const fresh = () => Object.assign(JSON.parse(JSON.stringify(D.seed)), {backs: {}, posted: [], extra: {}, photos: {}, vols: [], n: 0});
   let S = null;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !S.stages) S = fresh();
@@ -68,7 +68,6 @@
   // ---------- tests: residents' everyday words become a fixed test with a number ----------
   const num = n => Number(n).toLocaleString('en-GB', {maximumFractionDigits: 2});
   const withUnit = (v, u) => u === '%' ? `${num(v)}%` : `${num(v)} ${u}`;
-  const unitPhrase = u => u === '%' ? 'as a percentage' : /^out of/.test(u) ? `as a number ${u}` : `in ${u}`;
   const testOf = (j, k) => {
     const c = D.caps[k], lv = (j.lv || {})[k];
     if (c.kind === 'list') return {items: Array.isArray(lv) ? lv : [], plain: '', test: c.test, target: c.target, unit: c.unit};
@@ -109,7 +108,7 @@
     });
     return out;
   };
-  const jargonErrs = (name, s) => jargon(s || '').map(({w, said}) => [name, `“${said}” is a technical word. Explain it in brackets straight after it, for example: ${said} (${w.plain}).`]);
+  const jargonErrs = (name, s) => jargon(s || '').map(({w, said}) => [name, `Explain “${said}” in brackets, for example: ${said} (${w.plain}).`]);
   const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   // ---------- uploaded files: kept in this browser (IndexedDB), never sent anywhere ----------
@@ -210,25 +209,15 @@
       (v.file ? '' : '<span class="src">Example only: there is no video file in this prototype.</span>');
   const evidence = (a, r) => {
     if (!r.file) return '';
-    if (r.file === 'video') return `the video${r.at ? `, at ${esc(r.at)}` : ''}`;
+    if (r.file === 'video') return `Video${r.at ? `, at ${esc(r.at)}` : ''}`;
     const d = (a.docs || []).find(x => (x.key || x.id) === r.file);
-    return !d ? '' : d.href ? `<a href="${esc(d.href)}" target="_blank" rel="noopener">${esc(d.label.toLowerCase())}</a>` : `<a data-file="${esc(d.id)}" target="_blank" rel="noopener">${esc((d.label || d.name).toLowerCase())}</a>`;
-  };
-  const result = (j, a, k) => {
-    const r = (a.res || {})[k];
-    if (!r) return rate((a.rate || {})[k]);
-    if (r.where === 'none') return '<span class="r-no">Not tested</span>';
-    const ev = evidence(a, r);
-    return `${rate((a.rate || {})[k])}<div class="res">${r.show ? esc(r.show) : esc(withUnit(r.v, testOf(j, k).unit))}</div><div class="where">${WHERE_S[r.where]}${ev ? `. Shown in ${ev}` : ''}</div>`;
+    return !d ? '' : d.href ? `<a href="${esc(d.href)}" target="_blank" rel="noopener">${esc(d.label)}</a>` : `<a data-file="${esc(d.id)}" target="_blank" rel="noopener">${esc(d.label || d.name)}</a>`;
   };
   const glossary = () => accordion('Words robot makers use, in plain English', `<table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Word</th><th scope="col">What it means</th></tr></thead><tbody>${D.words.map(w => `<tr><td>${esc(w.term)}</td><td>${esc(cap1(w.plain))}</td></tr>`).join('')}</tbody></table>`);
-  const condBlock = (j, k) => {
-    const t = testOf(j, k), c = D.caps[k];
-    return `<div class="cond"><h3>${esc(c.label)}</h3><dl>
-      <dt>Residents say</dt><dd>${t.items ? (t.items.length ? `<ul class="usa-list">${t.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : 'No situations listed yet.') : `“${esc(t.plain)}”`}</dd>
-      <dt>The test</dt><dd><b>${esc(t.test)}</b></dd>
-      <dt>Applicants answer</dt><dd>${esc(c.q)} They answer ${esc(unitPhrase(t.unit))}, say where they tested it, and show it in their video or documents.</dd></dl></div>`;
-  };
+  const condTable = j => `<table class="usa-table usa-table--borderless usa-table--stacked conds"><thead><tr><th scope="col">Condition</th><th scope="col">Residents said</th><th scope="col">The test</th></tr></thead><tbody>${j.needs.map(k => {
+    const t = testOf(j, k);
+    return `<tr><th scope="row" data-label="Condition">${esc(capL(k))}</th><td data-label="Residents said">${t.items ? (t.items.length ? `<ul class="usa-list">${t.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '—') : `“${esc(t.plain)}”`}</td><td data-label="The test"><b>${esc(t.test)}</b></td></tr>`;
+  }).join('')}</tbody></table>`;
   const photoFig = p => p.src
     ? `<figure class="photo"><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy"><figcaption>${esc(p.cap)} Photo: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.by)}, ${esc(p.lic)}</a>, Wikimedia Commons.</figcaption></figure>`
     : `<figure class="photo">${isVideo(p) ? `<video controls preload="metadata" data-src="${esc(p.id)}"></video>` : `<img data-src="${esc(p.id)}" alt="Photo of the place, added by a resident">`}<figcaption>Added by a resident${p.at ? ` on ${nice(p.at)}` : ''}.</figcaption></figure>`;
@@ -318,32 +307,34 @@
         </section>
         <section class="card" id="s-duties"><h2>Duties</h2>${(j.duties || []).length ? `<ul class="usa-list">${j.duties.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : `<p>${esc(j.title)}.</p>`}</section>
         <section class="card" id="s-place"><h2>The place</h2>
-          <p>Robot makers have usually never been here. Residents describe the place, with numbers where they can.</p>
+          <p>Described by residents, with numbers where possible.</p>
           ${site.length ? `<table class="usa-table usa-table--borderless facts-table"><tbody>${site.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>` : '<p>No details yet.</p>'}
           <h3>Photos and videos</h3>
           ${ph.length ? `<div class="photos">${ph.map(photoFig).join('')}</div>` : '<p>No photos yet.</p>'}
-          <form id="addph" class="add-ph" novalidate><div id="pherr"></div>${upl('ph', 'Add a photo or video of the place', 'Take it at the time the job happens, and show the hardest part. Try not to show people’s faces. It is saved only in this browser.', 'image/*,video/*', '', true)}<button class="usa-button usa-button--outline" type="submit">Add to this job</button></form>
+          <form id="addph" class="add-ph" novalidate><div id="pherr"></div>${upl('ph', 'Add a photo or video', 'Show the hardest part, at the time the job happens. Avoid faces.', 'image/*,video/*', '', true)}<button class="usa-button usa-button--outline" type="submit">Add to this job</button></form>
         </section>
         <section class="card" id="s-req"><h2>Conditions of the job</h2>
-          ${j.needs.length ? `<p>Residents described each condition in their own words. Each one is turned into a fixed test with a number, so every applicant is measured the same way.</p>${j.needs.map(k => condBlock(j, k)).join('')}
-            ${accordion('What robot makers might say instead, in plain English', j.needs.map(k => `<p><b>${esc(capL(k))}.</b> ${esc(D.caps[k].note)}</p>`).join(''))}` : '<p>None beyond the duties above.</p>'}
+          ${j.needs.length ? `${condTable(j)}<p class="margin-top-2">Applicants give a number for each test, where they tested it, and a video or document that shows it.</p>
+            ${accordion('What robot makers may say instead', j.needs.map(k => `<p><b>${esc(capL(k))}.</b> ${esc(D.caps[k].note)}</p>`).join(''))}` : '<p>None beyond the duties.</p>'}
         </section>
         <section class="card" id="s-open"><h2>This job is open to</h2>
           <ul class="open-to"><li><b>Robots</b>Any robot, from any maker.</li><li><b>Simpler machines</b>Machines that are not robots, such as traffic lights, kiosks or dishwashers.</li><li><b>People</b>Workers, volunteers and local services.</li></ul>
           <h3>Clarification from residents</h3><p>We will select whichever applicant does the job best. Being a robot is not an advantage.</p>
         </section>
         <section class="card" id="s-eval"><h2>How you will be evaluated</h2>
-          <p>For each condition, applicants give the result of the test as a number. The site compares it with the test: meets, partly meets or does not meet.</p>
-          <p>Residents also see where each result comes from: a lab or showroom, a place like this one, or a real job. They can watch the video and open the documents.</p>
-          <p>The strongest applicants are invited to a 5-day trial shift on the real job. Residents record on how many days the work got done, and how often a person had to step in.</p>
-          <p>Residents then select one applicant. Every applicant who is not selected is told why, and robot makers can read all of these reasons on <a href="#/makers">For robot makers</a>.</p>
+          <ul class="usa-list">
+            <li>Each result is marked: meets, partly meets or does not meet the test.</li>
+            <li>Residents see where it was tested: a lab, a similar place or a real job.</li>
+            <li>The strongest work a 5-day trial shift on the real job.</li>
+            <li>Residents select one. Everyone else is told why, on <a href="#/makers">For robot makers</a>.</li>
+          </ul>
         </section>
         <section class="card" id="s-apply"><h2>How to apply</h2>
           <ol class="usa-process-list">
-            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Describe your robot in plain words</h4><p>Residents read this first. If you use a technical word, explain it in brackets.</p></li>
-            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Upload a video and a specification sheet</h4><p>A video of it doing this job, or the nearest thing it has done. Say where it was filmed, and whether anyone was controlling it.</p></li>
-            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Give a result for each test</h4><p>A number, where you tested it, and which file shows it.</p></li>
-            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Say what it can’t do yet, and send it by the closing date</h4><p>${open ? `Applications close on ${nice(j.closes)}.` : `This job closed on ${nice(j.closes)} and has been filled.`} Limits you leave out will show up during the trial shift.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Describe it in plain words</h4><p>Explain any technical word in brackets.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Upload a video and a specification sheet</h4><p>Say where the video was filmed, and if anyone controlled the robot.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Give a number for each test</h4><p>And where you tested it.</p></li>
+            <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Send it</h4><p>${open ? `By ${nice(j.closes)}.` : `This job closed on ${nice(j.closes)} and has been filled.`}</p></li>
           </ol>${open ? `<a class="usa-button" href="#/jobs/${enc(j.id)}/apply">Apply for this job</a>` : ''}
         </section>
         <section class="card" id="s-apps"><h2>Applicants (${as.length})</h2>
@@ -359,7 +350,7 @@
           <dt>Type of work</dt><dd>${esc(D.cats[j.cat].label)}</dd>
           <dt>Requested by</dt><dd>${plural(asked(j), 'resident', 'residents')}</dd>
           <dt>Applicants</dt><dd>${as.length}</dd><dt>Reference</dt><dd>${esc(j.ref)}</dd></dl>
-      </div></aside></div></div>`;
+      </div>${(t => t.length ? `<div class="card"><h2 class="font-sans-lg">Volunteer for this job</h2><ul class="usa-list usa-list--unstyled vol-list">${t.map(x => `<li><a href="#/volunteer/${enc(x.id)}">${esc(x.title)}</a><span class="sub">${x.role === 'home' ? 'At home, with a UMI kit' : 'On site, beside the robot'}</span></li>`).join('')}</ul></div>` : '')(D.tasks.filter(x => x.job === j.id))}</aside></div></div>`;
     $$('.jobnav [data-to]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.to).scrollIntoView({block: 'start'})));
     $('#addph').addEventListener('submit', e => {
       e.preventDefault();
@@ -385,7 +376,7 @@
     if (!isOpen(j)) { say('info', '', 'This job has been filled and is no longer accepting applications.'); location.replace(`#/jobs/${enc(id)}`); return; }
     if (!ad || ad.job !== id) ad = {job: id, step: 0, name: '', maker: D.me, type: '', about: '', video: null, vwhere: '', vcontrol: '', vspeed: '', spec: null, reports: [], bad: [], res: {}, person: '', charge: '', cost: '', pitch: '', limit: '', ok: false};
     const LAB = ['About your robot', 'Video and documents', 'Test results', 'What it needs to run', 'Check and send'], LAST = LAB.length - 1;
-    const plainHint = 'If you use a technical word, explain it in brackets straight after it. For example: LiDAR (a laser sensor that measures distance).';
+    const plainHint = 'Explain any technical word in brackets, for example: LiDAR (a laser that measures distance).';
     const docs = () => (ad.spec ? [Object.assign({label: 'Specification sheet'}, ad.spec)] : []).concat(ad.reports.map(r => Object.assign({label: 'Test report'}, r)));
     const fileOpts = () => [['', 'None']].concat(ad.video ? [['video', `Demonstration video: ${ad.video.name}`]] : []).concat(docs().map(d => [d.id, `${d.label}: ${d.name}`]));
     const testQ = k => {
@@ -394,7 +385,7 @@
         <p class="test"><span>The test</span>${esc(t.test)}</p>
         ${t.items ? (t.items.length ? `<ul class="usa-list">${t.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '') : `<p class="usa-hint">In residents’ words: “${esc(t.plain)}”</p>`}
         ${radios(`w-${k}`, 'Where did you test it?', WHERE, r.where)}
-        <div class="usa-form-group"><label class="usa-label" for="v-${k}">${esc(c.q)}</label><div class="usa-hint">Leave blank if you have not tested it yet. To meet the test: ${esc(goal(k, t))}.</div>
+        <div class="usa-form-group"><label class="usa-label" for="v-${k}">${esc(c.q)}</label><div class="usa-hint">To meet the test: ${esc(goal(k, t))}.</div>
           <div class="usa-input-group"><input class="usa-input" id="v-${k}" name="v-${k}" type="text" inputmode="decimal" value="${esc(r.v == null ? '' : r.v)}"><div class="usa-input-suffix" aria-hidden="true">${esc(t.unit)}</div></div></div>
         ${field(`f-${k}`, 'Which file shows it? (optional)', `<select class="usa-select" id="f-${k}" name="f-${k}">${fileOpts().map(([v, l]) => `<option value="${esc(v)}"${(r.file || '') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`)}
         ${field(`at-${k}`, 'Where in the video? (optional)', text(`at-${k}`, r.at || '', 'style="max-width:8rem"'), 'Minutes and seconds, for example 1:20.')}
@@ -404,26 +395,26 @@
       if (ad.step === 0) return field('name', 'Name of your robot', text('name', ad.name), 'The name residents will see.') +
         field('maker', 'Made by', text('maker', ad.maker), 'Your company, lab or team.') +
         radios('type', 'Type', ['Humanoid robot', 'Wheeled robot', 'Fixed robot or machine', 'Other'], ad.type) +
-        field('about', 'Describe your robot for residents', area('about', ad.about, 4), `Residents read this first. Write it for someone who has never used a robot: what it is, and how it would do this job. Up to 400 characters. ${plainHint}`);
-      if (ad.step === 1) return '<p>Residents will watch your video and can open your documents. The results you give in the next step should be shown in one of them.</p>' +
-        upl('video', 'Demonstration video', 'Film it doing this job, or the nearest thing it has done. Show a whole attempt. MP4 or MOV.', 'video/*,.mp4,.mov',
+        field('about', 'Describe your robot for residents', area('about', ad.about, 4), `What it is and how it would do this job, for someone who has never used a robot. Up to 400 characters. ${plainHint}`);
+      if (ad.step === 1) return '<p>Residents watch the video and open the documents.</p>' +
+        upl('video', 'Demonstration video', 'It doing this job, or the nearest thing it has done. One whole attempt. MP4 or MOV.', 'video/*,.mp4,.mov',
           ad.video ? `Uploaded: <b>${esc(ad.video.name)}</b> (${size(ad.video.size)}). Choose another file to replace it.` : '') +
         radios('vwhere', 'Where was it filmed?', VID.where, ad.vwhere) +
-        radios('vcontrol', 'Was anyone controlling the robot in the video?', VID.control, ad.vcontrol, 'Many robots in public places are controlled by someone nearby. Residents will see your answer.') +
-        radios('vspeed', 'Is the video sped up or cut?', VID.speed, ad.vspeed, 'Some robot makers label their videos “autonomous” and “1x speed”. These two questions ask the same thing in plain words.') +
-        upl('spec', 'Specification sheet (PDF)', 'Your usual product sheet. Technical words are fine here: residents can look them up in a list of robot words.', 'application/pdf,.pdf',
+        radios('vcontrol', 'Was anyone controlling the robot in the video?', VID.control, ad.vcontrol) +
+        radios('vspeed', 'Is the video sped up or cut?', VID.speed, ad.vspeed, 'The plain-words version of “autonomous, 1x speed”.') +
+        upl('spec', 'Specification sheet (PDF)', 'Your usual sheet. Technical words are fine here.', 'application/pdf,.pdf',
           ad.spec ? `Uploaded: <b>${esc(ad.spec.name)}</b> (${size(ad.spec.size)}). Choose another file to replace it.` : '') +
-        upl('reports', 'Test reports (PDF, optional)', 'Residents can see where each test was done. You can choose more than one file.', 'application/pdf,.pdf',
+        upl('reports', 'Test reports (PDF, optional)', 'You can choose more than one.', 'application/pdf,.pdf',
           ad.reports.length ? `Uploaded: ${ad.reports.map(r => `<b>${esc(r.name)}</b>`).join(', ')}. Files you choose now are added to these.` : '', true);
-      if (ad.step === 2) return '<p>Residents described each condition of the job in their own words, and each one became a fixed test. Give your result for each test: a number, where you tested it, and which file shows it. The site compares your number with the test.</p>' +
+      if (ad.step === 2) return '<p>For each test: your number, where you tested it, and which file shows it.</p>' +
         (j.needs.length ? j.needs.map(testQ).join('') : '<p>This job has no special conditions.</p>');
-      if (ad.step === 3) return radios('person', 'Does a person need to be with it while it works?', ['No one', 'Staff on site', 'A remote operator', ['An avatar volunteer, from home', 'An avatar volunteer, working from home']], ad.person,
-          'Many robots in public places today are controlled by someone standing nearby.') +
-        `<p class="usa-hint margin-top-1">An avatar volunteer takes over through the robot’s camera when it gets stuck. <a href="https://da-dawit.github.io/avatar-volunteers/" target="_blank" rel="noopener">About Avatar volunteers</a></p>` +
+      if (ad.step === 3) return radios('person', 'Does a person need to be with it while it works?', ['No one', 'Staff on site', 'A remote operator', ['A volunteer nearby', 'A local volunteer nearby']], ad.person,
+          'Many public robots today are controlled by someone nearby.') +
+        `<p class="usa-hint margin-top-1">Local volunteers can stand by a robot and take over when it gets stuck. <a href="#/volunteer">Volunteer</a></p>` +
         field('charge', 'How many hours does it run between charges?', text('charge', ad.charge, 'inputmode="decimal" style="max-width:8rem"'), 'Leave blank if it runs on mains power.') +
         radios('cost', 'Running cost', ['Low', 'Medium', 'High'], ad.cost, 'Including staff, charging and repairs.') +
         field('pitch', 'What is it best at? (optional)', text('pitch', ad.pitch), `One sentence, in plain words.`) +
-        field('limit', 'What can it not do yet?', area('limit', ad.limit), `Residents see this. Limits you leave out will show up during the trial shift. ${plainHint}`);
+        field('limit', 'What can it not do yet?', area('limit', ad.limit), `Limits you leave out will show up in the trial shift. ${plainHint}`);
       const resRow = k => {
         const r = ad.res[k] || {}, t = testOf(j, k), d = r.file === 'video' ? `the video${r.at ? `, at ${esc(r.at)}` : ''}` : r.file ? esc(((docs().find(x => x.id === r.file) || {}).label || '').toLowerCase()) : '';
         return checkRow(esc(capL(k)), r.where === 'none' ? '<span class="r-no">Not tested</span>'
@@ -527,9 +518,15 @@
     render();
   };
 
-  // ---------- review applicants (residents) ----------
+  // ---------- review applicants (residents): a shortlist, then one application at a time ----------
+  const ORDER = {none: 0, lab: 1, site: 2, job: 3};
+  const WHERE_SHORT = {none: 'Not tested', lab: 'Lab or showroom', site: 'Similar place', job: 'Real job'};
+  const testedIn = (j, a) => {
+    const ws = [...new Set(j.needs.map(k => ((a.res || {})[k] || {}).where).filter(Boolean))].sort((x, y) => ORDER[x] - ORDER[y]);
+    return ws.length ? ws.map(w => WHERE_SHORT[w]).join(', ') : '—';
+  };
   const trialCell = (j, a) => {
-    if (!S.trials[a.id]) return stage(a) === 'trial' ? `<button type="button" class="usa-button usa-button--outline" data-run="${a.id}">Record trial results</button><span class="src">Simulated from the ratings above</span>` : '<span class="text-base">Not invited</span>';
+    if (!S.trials[a.id]) return stage(a) === 'trial' ? `<button type="button" class="usa-button usa-button--outline" data-run="${a.id}">Record trial results</button><span class="src">Simulated from the test results</span>` : '<span class="text-base">Not invited</span>';
     const t = trial(j, a);
     return `<div class="trial">Work done on <b>${t.days} of 5 days</b>. ${stepIn(t.hand, true)}` +
       (t.no.length || t.part.length ? `<ul>${t.no.map(k => `<li>Could not meet: ${esc(capL(k).toLowerCase())}</li>`).join('')}${t.part.map(k => `<li>Partly met: ${esc(capL(k).toLowerCase())}</li>`).join('')}</ul>` : '<div>No problems recorded.</div>') + '</div>';
@@ -544,51 +541,71 @@
     if (s === 'hired' || s === 'declined') out += `<button type="button" class="usa-button usa-button--unstyled" data-undo="${a.id}">Undo</button>`;
     return out + '</div>';
   };
-  V.review = id => {
-    const j = job(id); if (!j) return notFound();
-    const as = apps(j), h = hiredApp(j);
-    const sel = a => (h && h.id === a.id ? ' class="sel"' : '');
-    const cells = fn => as.map(a => `<td${sel(a)}>${fn(a)}</td>`).join('');
-    const grp = t => `<tr class="grp"><th colspan="${as.length + 1}" scope="colgroup">${t}</th></tr>`;
-    const row = (label, fn) => `<tr><th class="rowh" scope="row">${label}</th>${cells(fn)}</tr>`;
-    const limit = a => esc(a.limit) + srcLine(a) + (a.avatar ? '<span class="src">See <a href="https://da-dawit.github.io/avatar-volunteers/" target="_blank" rel="noopener">Avatar volunteers</a></span>' : '');
-    const table = `<div class="table-wrap desk-only"><table class="usa-table compare"><thead><tr><th class="rowh" scope="col">${plural(as.length, 'applicant', 'applicants')}</th>${as.map(a => `<th scope="col"${sel(a)}>${esc(a.name)}<span class="kind">${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}</span></th>`).join('')}</tr></thead><tbody>` +
-      grp('In plain words') + row('What it is', a => esc(a.about || 'Not given')) +
-      grp('Conditions of the job: results against the test') + j.needs.map(k => row(`${esc(capL(k))}<span class="goal">To meet the test: ${esc(goal(k, testOf(j, k)))}</span>`, a => result(j, a, k))).join('') + row('Total', a => tallyText(j, a)) +
-      grp('Video and documents') + row('Demonstration video', a => videoBlock(a.video)) + row('Documents', docList) +
-      grp('What it needs to run') + row('Person with it', a => esc(a.person)) + row('Runs for', a => esc(a.charge)) + row('Running cost', a => esc(a.cost)) +
-      grp('In the applicant’s words') + row('Best at', a => esc(a.pitch || 'Not given')) + row('Can’t do yet', limit) +
-      grp('5-day trial shift') + row('Result', a => trialCell(j, a)) +
-      grp('Decision') + row('Status', a => decisionCell(j, a)) + '</tbody></table></div>';
-    const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${v}</span></div>`;
-    const cards = `<div class="mobile-only">${as.map(a => `<div class="app-card"${h && h.id === a.id ? ' style="border-color:#00712c"' : ''}>
-        <div><h3>${esc(a.name)}</h3><div class="text-base font-sans-2xs">${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}</div></div>
-        <div><b>In plain words</b><p class="margin-y-05">${esc(a.about || 'Not given')}</p></div>
-        <div><b>Conditions of the job</b>${j.needs.map(k => `<div class="res-m"><span>${esc(capL(k))}<span class="goal">To meet the test: ${esc(goal(k, testOf(j, k)))}</span></span><div>${result(j, a, k)}</div></div>`).join('')}</div>
-        <div><b>Demonstration video</b><div class="margin-top-05">${videoBlock(a.video)}</div><b class="display-block margin-top-1">Documents</b><div class="margin-top-05">${docList(a)}</div></div>
-        <div><b>What it needs to run</b>${kv('Person with it', esc(a.person))}${kv('Runs for', esc(a.charge))}${kv('Running cost', esc(a.cost))}</div>
-        <div><b>Best at</b><p class="margin-y-05">${esc(a.pitch || 'Not given')}</p><b>Can’t do yet</b><p class="margin-y-05">${limit(a)}</p></div>
-        <div><b>5-day trial shift</b><div class="margin-top-05">${trialCell(j, a)}</div></div>
-        <div>${decisionCell(j, a)}</div></div>`).join('')}</div>`;
-    view.innerHTML = `<div class="wrap">${pageHead('Review applicants', `${esc(j.title)} (${esc(j.place)})`,
-      `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a> › Review applicants`)}
-      ${flashHTML()}
-      <div class="card margin-top-2"><div class="grid-row grid-gap-lg">
-        <div class="tablet:grid-col-6"><h2 class="margin-top-0 font-sans-md">Done well means</h2><p class="margin-top-1">${esc(j.success || 'Not given.')}</p></div>
-        <div class="tablet:grid-col-6"><h2 class="margin-top-0 font-sans-md">How to decide</h2><p class="margin-top-1">Check each result against the test, and where it was tested: a showroom is not a real street. Invite the strongest applicants to a 5-day trial shift, then select one. Everyone you don’t select is told why.</p></div>
-      </div></div>
-      ${as.length ? table + cards : '<div class="card"><p>No applications yet.</p></div>'}
-      <div class="card">${glossary()}</div></div>`;
-    $$('[data-run]').forEach(b => b.addEventListener('click', () => { S.trials[b.dataset.run] = true; save(); V.review(id); }));
+  const bindDecisions = (as, redraw) => {
+    $$('[data-run]').forEach(b => b.addEventListener('click', () => { S.trials[b.dataset.run] = true; save(); redraw(); }));
     $$('[data-invite]').forEach(b => b.addEventListener('click', () => {
       const a = as.find(x => x.id === b.dataset.invite); S.stages[a.id] = 'trial'; save();
-      say('success', '', `${esc(a.name)} has been invited to a 5-day trial shift.`); V.review(id);
+      say('success', '', `${esc(a.name)} has been invited to a 5-day trial shift.`); redraw();
     }));
     $$('[data-undo]').forEach(b => b.addEventListener('click', () => {
       const a = as.find(x => x.id === b.dataset.undo);
       S.stages[a.id] = S.trials[a.id] ? 'trial' : 'applied'; delete S.declines[a.id]; save();
-      say('info', '', `Decision on ${esc(a.name)} undone.`); V.review(id);
+      say('info', '', `Decision on ${esc(a.name)} undone.`); redraw();
     }));
+  };
+  const testsCard = j => `<div class="card"><h2 class="font-sans-lg">The tests</h2>${j.needs.length
+    ? `<dl class="tests-dl">${j.needs.map(k => `<dt>${esc(capL(k))}</dt><dd>${esc(testOf(j, k).test)}</dd>`).join('')}</dl>` : '<p>No special conditions.</p>'}
+    <h3>Done well means</h3><p>${esc(j.success || 'Not given.')}</p></div>`;
+
+  V.review = id => {
+    const j = job(id); if (!j) return notFound();
+    const as = apps(j);
+    const met = a => { const t = tally(j, a); return `<b>${t.yes} of ${j.needs.length}</b>${t.partly ? `<span class="sub">Partly: ${t.partly}</span>` : ''}`; };
+    view.innerHTML = `<div class="wrap">${pageHead('Review applicants', `<a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a>`, `<a href="#/">Search jobs</a> › Review applicants`)}
+      ${flashHTML()}
+      <div class="layout"><div class="main"><div class="card"><h2>${plural(as.length, 'applicant', 'applicants')}</h2>
+        ${as.length ? `<table class="usa-table usa-table--borderless usa-table--stacked shortlist"><thead><tr><th scope="col">Applicant</th><th scope="col">Tests met</th><th scope="col">Tested in</th><th scope="col">Trial shift</th><th scope="col">Status</th></tr></thead>
+          <tbody>${as.map(a => `<tr>
+            <th scope="row" data-label="Applicant"><a href="#/jobs/${enc(j.id)}/review/${enc(a.id)}">${esc(a.name)}</a><span class="sub">${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}</span></th>
+            <td data-label="Tests met">${met(a)}</td><td data-label="Tested in">${testedIn(j, a)}</td>
+            <td data-label="Trial shift">${S.trials[a.id] ? `${trial(j, a).days} of 5 days` : stage(a) === 'trial' ? 'Under way' : '—'}</td>
+            <td data-label="Status">${stageTag(a)}</td></tr>`).join('')}</tbody></table>
+          <p class="usa-hint margin-top-2">Open an application to see its results, video and documents, and to decide.</p>` : '<p>No applications yet.</p>'}
+      </div></div>
+      <aside class="side">${testsCard(j)}</aside></div></div>`;
+  };
+
+  V.application = (id, appId) => {
+    const j = job(id), as = j ? apps(j) : [], i = as.findIndex(x => x.id === appId), a = as[i];
+    if (!a) return notFound();
+    const prev = as[i - 1], next = as[i + 1], base = `#/jobs/${enc(j.id)}/review`;
+    const res = k => {
+      const r = (a.res || {})[k], t = testOf(j, k);
+      if (!r) return [rate((a.rate || {})[k]), '—', '—'];
+      if (r.where === 'none') return ['<span class="r-no">Not tested</span>', WHERE_SHORT.none, '—'];
+      return [`${rate((a.rate || {})[k])}<div>${r.show ? esc(r.show) : esc(withUnit(r.v, t.unit))}</div>`, WHERE_SHORT[r.where], evidence(a, r) || '—'];
+    };
+    const limit = esc(a.limit) + srcLine(a) + (a.volunteer ? '<span class="src">See <a href="#/volunteer">Volunteer</a></span>' : '');
+    view.innerHTML = `<div class="wrap">${pageHead(esc(a.name), `${KIND[a.kind]}${a.maker ? ` · ${esc(a.maker)}` : ''}${a.applied ? ` · Applied ${nice(a.applied)}` : ''}`,
+      `<a href="#/">Search jobs</a> › <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a> › <a href="${base}">Review applicants</a> › ${esc(a.name)}`)}
+      ${flashHTML()}
+      <div class="layout"><div class="main">
+        <section class="card"><h2>In plain words</h2><p>${esc(a.about || 'Not given.')}</p></section>
+        <section class="card"><h2>Test results</h2><p>${tallyText(j, a)}.</p>
+          ${j.needs.length ? `<table class="usa-table usa-table--borderless usa-table--stacked results"><thead><tr><th scope="col">Condition</th><th scope="col">Result</th><th scope="col">Tested in</th><th scope="col">Shown in</th></tr></thead>
+            <tbody>${j.needs.map(k => { const [r, w, e] = res(k); return `<tr><th scope="row" data-label="Condition">${esc(capL(k))}<span class="sub">Test: ${esc(testOf(j, k).test)}</span></th><td data-label="Result">${r}</td><td data-label="Tested in">${w}</td><td data-label="Shown in">${e}</td></tr>`; }).join('')}</tbody></table>` : ''}
+        </section>
+        <section class="card"><h2>Video and documents</h2>
+          <div class="grid-row grid-gap-lg"><div class="tablet:grid-col-7"><h3 class="margin-top-0">Demonstration video</h3>${videoBlock(a.video)}</div>
+          <div class="tablet:grid-col-5"><h3 class="margin-top-0">Documents</h3>${docList(a)}</div></div></section>
+        <section class="card"><h2>In their own words</h2><h3 class="margin-top-0">Best at</h3><p>${esc(a.pitch || 'Not given.')}</p><h3>Can’t do yet</h3><p>${limit}</p></section>
+        ${a.kind === 'robot' ? `<div class="card">${glossary()}</div>` : ''}
+      </div><aside class="side">
+        <div class="card decide"><h2 class="font-sans-lg">Decision</h2>${decisionCell(j, a)}<h3>5-day trial shift</h3>${trialCell(j, a)}</div>
+        <div class="card"><h2 class="font-sans-lg">What it needs to run</h2><dl class="tests-dl"><dt>Person with it</dt><dd>${esc(a.person)}</dd><dt>Runs for</dt><dd>${esc(a.charge)}</dd><dt>Running cost</dt><dd>${esc(a.cost)}</dd></dl></div>
+        <nav class="card pager" aria-label="Applicants">${prev ? `<a href="${base}/${enc(prev.id)}">‹ ${esc(prev.name)}</a>` : ''}${next ? `<a href="${base}/${enc(next.id)}">${esc(next.name)} ›</a>` : ''}<a href="${base}">All applicants</a></nav>
+      </aside></div></div>`;
+    bindDecisions(as, () => V.application(id, appId));
   };
 
   V.notSelected = (id, appId) => {
@@ -667,15 +684,15 @@
     const rn = {}; declined.forEach(x => S.declines[x.a.id].reasons.forEach(r => { rn[r] = (rn[r] || 0) + 1; }));
     const rs = Object.keys(rn).sort((a, b) => rn[b] - rn[a]);
     const short = t => t.length > 150 ? `${t.slice(0, 147).replace(/\s+\S*$/, '')}…` : t;
-    view.innerHTML = `<div class="wrap">${pageHead('For robot makers', `What Shenzhen residents are asking for, and why robots were not selected. Built from ${R.total} public comments and interview quotes, and from every decision made on Hire-a-Robot.`)}
+    view.innerHTML = `<div class="wrap">${pageHead('For robot makers', `What residents ask for, and why robots were not selected. From ${R.total} public comments and every decision on this site.`)}
       <div class="layout"><div class="main">
         <section class="card"><h2>Jobs residents are asking for</h2><div class="table-wrap"><table class="usa-table usa-table--borderless">
           <thead><tr><th scope="col">Job</th><th scope="col">District</th><th scope="col" class="num">Residents asking</th><th scope="col" class="num">Applicants</th><th scope="col">Status</th></tr></thead>
           <tbody>${js.map(j => `<tr><td><a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a></td><td>${esc(j.area)}</td><td class="num">${asked(j)}</td><td class="num">${apps(j).length}</td><td>${statusTag(j)}</td></tr>`).join('')}</tbody></table></div>
-          <p class="usa-hint margin-top-1">Residents asking: public comments that asked for the job, plus residents who asked for it on this site.</p></section>
-        <section class="card"><h2>What residents mean, in numbers</h2>
-          <p>Residents describe each condition in everyday words, and each answer becomes a fixed test. These are the toughest tests set so far. Test your robot against them, in a real place, before you apply.</p>
-          <div class="table-wrap"><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Condition</th><th scope="col" class="num">Jobs</th><th scope="col">Toughest test so far</th></tr></thead>
+          <p class="usa-hint margin-top-1">Public comments asking for the job, plus residents on this site.</p></section>
+        <section class="card"><h2>Tests set by residents</h2>
+          <p>The hardest version of each test so far.</p>
+          <div class="table-wrap"><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Condition</th><th scope="col" class="num">Jobs</th><th scope="col">Hardest test</th></tr></thead>
           <tbody>${caps.map(k => `<tr><td>${esc(capL(k))}</td><td class="num">${capN[k]} of ${jobs().length}</td><td>${esc(hardest(k).test)}</td></tr>`).join('')}</tbody></table></div></section>
         <section class="card"><h2>Why robots were not selected</h2>
           ${rs.length ? `<div class="table-wrap"><table class="usa-table usa-table--borderless"><thead><tr><th scope="col">Reason given by residents</th><th scope="col" class="num">Times</th></tr></thead><tbody>${rs.map(r => `<tr><td>${esc(reasonText(r))}</td><td class="num">${rn[r]}</td></tr>`).join('')}</tbody></table></div>
@@ -687,10 +704,10 @@
           <tbody>${R.codes.map(c => { const v = R.quotes[c.eg]; return `<tr><td>${esc(c.label)}</td><td class="num">${c.n}</td><td>${v ? `“${esc(short(v.text))}”<span class="src">${esc(v.who)}${v.url ? `. <a href="${esc(v.url)}" target="_blank" rel="noopener">Original (Chinese)</a>` : ''}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
           <p class="usa-hint margin-top-1">106 online comments and 50 interview quotes from 2016 to 2026, translated into English and coded by hand. One comment can say more than one thing. This is not a representative sample.</p></section>
       </div><aside class="side">
-        <div class="card"><h2 class="font-sans-lg">Apply for a job</h2><p>Robots are measured against the same tests as simpler machines and people.</p><a class="usa-button" href="#/">Search jobs</a></div>
+        <div class="card"><h2 class="font-sans-lg">Apply for a job</h2><p>Same tests for robots, machines and people.</p><a class="usa-button" href="#/">Search jobs</a></div>
         <div class="card"><h2 class="font-sans-lg">Write for residents</h2>
-          <p>Every application starts with a description in plain words. If you use a technical word, explain it in brackets straight after it, for example: LiDAR (a laser sensor that measures distance).</p>
-          <p>Your specification sheet can stay technical. Residents can look up words like these:</p>
+          <p>Start in plain words. Explain technical words in brackets: LiDAR (a laser that measures distance).</p>
+          <p>Spec sheets can stay technical. Residents can look up:</p>
           <ul class="usa-list">${D.words.slice(0, 6).map(w => `<li><b>${esc(w.term)}</b>: ${esc(w.plain)}</li>`).join('')}</ul></div>
       </aside></div></div>`;
   };
@@ -704,7 +721,7 @@
     const LAB = ['The job', 'The place', 'What makes it hard', 'How hard is it?', 'Check and post'], LAST = LAB.length - 1;
     // What a condition's test would be, from the answer so far.
     const answered = (k, v) => { const c = D.caps[k]; return c.kind === 'list' ? (v || []).length > 0 : c.kind === 'rate' ? !!(v && +v.n > 0 && v.what) : c.kind === 'num' ? +v > 0 : !!v; };
-    const preview = (k, v) => answered(k, v) ? testOf({lv: {[k]: v}}, k).test : 'Answer the question above to see the test.';
+    const preview = (k, v) => answered(k, v) ? testOf({lv: {[k]: v}}, k).test : 'Answer above to see it.';
     const readLv = (f, k) => {
       const c = D.caps[k];
       if (c.kind === 'list') return val(f, `lv-${k}`).split('\n').map(x => x.trim()).filter(Boolean);
@@ -717,7 +734,7 @@
         : c.kind === 'num' ? field(`lv-${k}`, esc(c.ask), text(`lv-${k}`, cur || '', 'inputmode="numeric" style="max-width:8rem"'), esc(c.hint))
         : c.kind === 'rate' ? `<fieldset class="usa-fieldset"><legend class="usa-legend">${esc(c.ask)}</legend><div class="usa-hint">${esc(c.hint)}</div><div class="rate-in">${field(`lv-${k}`, 'How many', text(`lv-${k}`, cur ? cur.n : '', 'inputmode="numeric"'))}${field(`lvw-${k}`, 'Of what', text(`lvw-${k}`, cur ? cur.what : ''))}</div></fieldset>`
         : radios(`lv-${k}`, esc(c.ask), Object.entries(c.levels).map(([v, L]) => [v, L.plain]), cur);
-      return `<div class="test-q" data-cap="${k}"><h3>${esc(c.label)}</h3>${q}<p class="test test-preview"><span>Robot makers will be asked to show</span><b data-preview="${k}">${esc(preview(k, cur))}</b></p></div>`;
+      return `<div class="test-q" data-cap="${k}"><h3>${esc(c.label)}</h3>${q}<p class="test test-preview"><span>The test</span><b data-preview="${k}">${esc(preview(k, cur))}</b></p></div>`;
     };
     const body = () => {
       if (pd.step === 0) return field('title', 'What job needs doing?', text('title', pd.title), 'Describe the work. For example: carry shopping up the stairs for older residents.') +
@@ -727,21 +744,21 @@
         field('place', 'Place', text('place', pd.place), 'For example: Hubei old village, building 12.') +
         checks('times', 'When does it need doing?', ['Early morning', 'Daytime', 'Evening', 'Overnight'], pd.times, 'Select all that apply.') +
         radios('often', 'How often?', ['Every day', 'Weekdays', 'Weekends', 'Once'], pd.often) +
-        '<h3 class="form-sub">What the place is like</h3><p class="usa-hint">Robot makers have usually never been there. Tell them what it is like, with numbers if you can.</p>' +
+        '<h3 class="form-sub">What the place is like</h3><p class="usa-hint">Robot makers have usually never been there. Use numbers if you can.</p>' +
         radios('inout', 'Is the work indoors or outdoors?', ['Indoors', 'Outdoors', 'Both'], pd.inout) +
         radios('shelter', 'Is there shelter from rain? (optional)', ['Yes', 'Partly', 'No'], pd.shelter) +
         radios('power', 'Is there a power socket it could use? (optional)', ['Yes, nearby', 'No', 'Not sure'], pd.power) +
         checks('ground', 'What is the ground like? (optional)', ['Flat and smooth', 'Slippery when wet', 'Uneven or broken', 'Steps or kerbs', 'Slopes'], pd.ground, 'Select all that apply.') +
         radios('signal', 'Is there phone signal? (optional)', ['Good', 'Weak', 'None', 'Not sure'], pd.signal) +
         field('gap', 'Narrowest gap it must get through, in metres (optional)', text('gap', pd.gap, 'inputmode="decimal" style="max-width:8rem"'), 'A door is usually about 0.8 m wide.') +
-        field('more', 'Anything else about the place? (optional)', area('more', pd.more, 3), 'Use numbers if you can. For example: 6 floors, 102 steps, no lift. About 300 people an hour at the busiest time.') +
-        upl('photos', 'Photos or videos of the place (optional)', 'Take them at the time the job happens, and show the hardest part: the stairs, the gutter, the crowd. Try not to show people’s faces.', 'image/*,video/*',
+        field('more', 'Anything else about the place? (optional)', area('more', pd.more, 3), 'For example: 6 floors, 102 steps, no lift.') +
+        upl('photos', 'Photos or videos of the place (optional)', 'Show the hardest part, at the time the job happens. Avoid faces.', 'image/*,video/*',
           pd.photos.length ? `Added: ${pd.photos.map(p => `<b>${esc(p.name)}</b>`).join(', ')}. Files you choose now are added to these.` : '', true);
-      if (pd.step === 2) return checks('needs', 'Which of these make the job hard?', Object.entries(D.caps).map(([k, c]) => [k, c.label, c.desc]), pd.needs, 'Every applicant will be measured on these. Select all that apply. On the next page you will say how hard.', true) +
+      if (pd.step === 2) return checks('needs', 'Which of these make the job hard?', Object.entries(D.caps).map(([k, c]) => [k, c.label, c.desc]), pd.needs, 'Select all that apply. Next, you say how hard.', true) +
         field('success', 'What does a job done well look like?', area('success', pd.success), 'For example: their shopping is home by noon and nothing is dropped.') +
         field('helps', 'Who would it help? (optional)', text('helps', pd.helps));
-      if (pd.step === 3) return pd.needs.length ? '<p>Answer in your own words. Each answer becomes a fixed test with a number, and every applicant must give a result for it.</p>' + pd.needs.map(hardQ).join('')
-        : '<p>You did not choose anything that makes the job hard, so there is nothing to add here. Applicants will be judged on the duties and the trial shift.</p>';
+      if (pd.step === 3) return pd.needs.length ? '<p>Answer in your own words. Each answer becomes a test for every applicant.</p>' + pd.needs.map(hardQ).join('')
+        : '<p>Nothing to add: you did not choose any conditions.</p>';
       const facts = placeFacts(pd);
       return `<table class="usa-table usa-table--borderless check-table"><tbody>` +
         checkRow('Job', esc(pd.title), 0) + checkRow('Type of work', esc(D.cats[pd.cat].label), 0) + checkRow('Duties', pd.duties ? esc(pd.duties).replace(/\n/g, '<br>') : 'Not given', 0) +
@@ -821,6 +838,63 @@
     render();
   };
 
+  // ---------- volunteer (local only: stand by a robot, or record a task at home with a UMI kit) ----------
+  const ROLE = {
+    standby: {name: 'Stand by a robot', unit: 'shifts', short: 'On site',
+      what: 'Stay near a robot during its trial shift. When it gets stuck, take over with a hand controller. Each take-over is recorded, so the robot can learn that situation.',
+      facts: [['Where', 'At the job'], ['Time', '3-hour shifts'], ['Training', '2 hours, on site']]},
+    home: {name: 'Record a task at home', unit: 'recordings', short: 'At home',
+      what: 'We deliver a hand-held gripper with a camera (a UMI). Do an everyday task with it 20 times. Robots learn the task from recordings made in many different homes.',
+      facts: [['Where', 'Your home'], ['Time', 'About 1 hour'], ['Kit', 'Delivered and collected']]}
+  };
+  const myVols = () => S.vols || (S.vols = []);
+  V.volunteer = () => {
+    const mine = myVols();
+    view.innerHTML = `<div class="wrap">${pageHead('Volunteer', 'Help robots learn the jobs residents asked for. Both roles are local.')}
+      ${flashHTML()}
+      <div class="grid-row grid-gap-md margin-top-2">${Object.values(ROLE).map(r => `<div class="tablet:grid-col-6"><section class="card role"><h2>${r.name}</h2><p>${r.what}</p>
+        <dl class="tests-dl">${r.facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section></div>`).join('')}</div>
+      <section class="card"><h2>Open tasks</h2>
+        <table class="usa-table usa-table--borderless usa-table--stacked shortlist"><thead><tr><th scope="col">Task</th><th scope="col">For the job</th><th scope="col">Where</th><th scope="col">Progress</th><th scope="col"><span class="usa-sr-only">Sign up</span></th></tr></thead>
+        <tbody>${D.tasks.map(t => { const j = job(t.job), done = t.done + mine.filter(v => v.task === t.id).length * (t.role === 'home' ? 20 : 1), me = mine.some(v => v.task === t.id);
+          return `<tr><th scope="row" data-label="Task">${esc(t.title)}</th>
+            <td data-label="For the job">${j ? `<a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a>` : ''}</td>
+            <td data-label="Where">${ROLE[t.role].short}${t.when ? `<span class="sub">${esc(t.when)}</span>` : ''}</td>
+            <td data-label="Progress">${num(Math.min(done, t.goal))} of ${num(t.goal)} ${ROLE[t.role].unit}</td>
+            <td>${me ? '<span class="tag tag-st st-hired">Signed up</span>' : `<a class="usa-button usa-button--outline" href="#/volunteer/${enc(t.id)}">Sign up</a>`}</td></tr>`; }).join('')}</tbody></table></section>
+      <p class="usa-hint">UMI: the Universal Manipulation Interface, a hand-held gripper developed by researchers at Stanford, Columbia and the Toyota Research Institute (2024).</p></div>`;
+  };
+  V.volSignup = tid => {
+    const t = D.tasks.find(x => x.id === tid), j = t && job(t.job); if (!t) return notFound();
+    const r = ROLE[t.role];
+    const timeQ = t.role === 'standby' ? checks('times', 'When can you help?', ['Weekday mornings', 'Weekday evenings', 'Weekends'], [], 'Select all that apply.')
+      : radios('times', 'When can we deliver the kit?', ['Weekday daytime', 'Weekday evening', 'Weekend'], '');
+    view.innerHTML = `<div class="wrap">${pageHead(esc(t.title), `${r.name}, for <a href="#/jobs/${enc(j.id)}">${esc(j.title)}</a>.`, '<a href="#/volunteer">Volunteer</a> › Sign up')}
+      <div class="card form-card margin-top-3">
+        <table class="usa-table usa-table--borderless check-table"><tbody>${checkRow('What you do', esc(t.what))}${t.when ? checkRow('When', esc(t.when)) : ''}${r.facts.map(([k, v]) => checkRow(k, v)).join('')}</tbody></table>
+        <div id="errs"></div><form id="vf" novalidate class="margin-top-3">
+          ${field('vname', 'Your name', text('vname', ''))}
+          ${field('vdist', 'District', `<select class="usa-select" id="vdist" name="vdist"><option value="">Select a district</option>${D.districts.map(d => `<option>${esc(d)}</option>`).join('')}</select>`)}
+          ${timeQ}
+          <div class="usa-form-group"><div class="usa-checkbox"><input class="usa-checkbox__input" id="adult" type="checkbox" name="adult"><label class="usa-checkbox__label" for="adult">I am 18 or over</label></div></div>
+          <div class="form-actions"><button type="submit" class="usa-button">Sign up</button><a href="#/volunteer">Cancel</a></div>
+        </form></div></div>`;
+    $('#vf').addEventListener('submit', e => {
+      e.preventDefault(); const f = e.target, times = t.role === 'standby' ? vals(f, 'times') : [val(f, 'times')].filter(Boolean);
+      const errs = [];
+      if (!val(f, 'vname')) errs.push(['vname', 'Enter your name']);
+      if (!val(f, 'vdist')) errs.push(['vdist', 'Select your district']);
+      if (!times.length) errs.push(['times', t.role === 'standby' ? 'Select when you can help' : 'Select when we can deliver the kit']);
+      if (!$('#adult').checked) errs.push(['adult', 'Volunteers must be 18 or over']);
+      if (showErrors($('#errs'), f, errs)) return;
+      myVols().push({task: t.id, name: val(f, 'vname'), district: val(f, 'vdist'), times, at: today()}); save();
+      say('success', 'You have signed up', t.role === 'home'
+        ? `We will deliver the kit within 3 days. Record “${esc(t.title.toLowerCase())}” 20 times, then a courier collects it.`
+        : `Your 2-hour training is on site before your first shift. We will message you the time.`);
+      location.hash = '#/volunteer';
+    });
+  };
+
   // ---------- about ----------
   V.about = () => {
     view.innerHTML = `<div class="wrap">${pageHead('About Hire-a-Robot', 'A student prototype from the Taejae University civic course with Shenzhen University, December 2026.')}
@@ -832,12 +906,12 @@
           <p>Hire-a-Robot turns this around. Residents say what job needs doing, and a robot has to win the job against the alternatives.</p>
         </section>
         <section class="card"><h2>How it works</h2><ol class="usa-process-list">
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents post a job</h4><p>Where and when, what the place is like (with numbers and photos), what makes it hard, and what a job done well looks like.</p></li>
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Their words become fixed tests</h4><p>“Heavy rain, like a summer storm” becomes “keeps working through 60 minutes of heavy rain”. Residents never have to know the technical terms, and robot makers know exactly what to show.</p></li>
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Other residents ask for it too</h4><p>Jobs that more residents ask for are shown first to robot makers.</p></li>
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Robots, simpler machines and people apply</h4><p>Each gives a number for every test and says where it was tested. Robot makers also send a video and a specification sheet, and describe the robot in plain words.</p></li>
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">The strongest work a 5-day trial shift</h4><p>Residents record how often a person had to take over.</p></li>
-          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents select one, and say why</h4><p>Every robot that is not selected gets reasons. Robot makers can read all of them.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents post a job</h4><p>The place, with numbers and photos, and what makes it hard.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Their words become tests</h4><p>“Heavy rain, like a summer storm” becomes “60 minutes of heavy rain (10 mm an hour)”.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Robots, machines and people apply</h4><p>A number for each test, where it was tested, a video and a spec sheet.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">The strongest work a 5-day trial shift</h4><p>Residents count how often a person had to step in.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Residents select one, and say why</h4><p>Robot makers can read every reason.</p></li>
+          <li class="usa-process-list__item"><h4 class="usa-process-list__heading">Volunteers help robots learn</h4><p>By standing by a robot on site, or recording tasks at home with a UMI gripper.</p></li>
         </ol></section>
         <section class="card"><h2>What is real</h2><ul class="usa-list">
           <li><b>Real:</b> every quote, with a link to where it was published, and the counts from the ${R.total} comments and interview quotes we coded. The place photos are real photos of similar places in Shenzhen, from Wikimedia Commons.</li>
@@ -846,10 +920,10 @@
         </ul></section>
         <section class="card"><h2>How it was made</h2>
           <p>The pages use the <a href="https://designsystem.digital.gov/">U.S. Web Design System</a> (public domain), and their layout follows the USAJOBS job search and job announcement pages. Font: Source Sans Pro (SIL Open Font License). Icons: Material Icons (Apache 2.0). All of it is served from this site.</p>
-          <p>Three ideas are borrowed from practice. The fixed tests follow the idea of the standard test methods for response robots from the U.S. National Institute of Standards and Technology (NIST), which turn what firefighters and police need into tests any robot can be measured against. The details and photos of the place stand in for the site visit in a public tender. The plain-words description is like the plain English summary that research funders ask for.</p>
+          <p>Borrowed from practice: the tests follow NIST’s standard test methods for response robots, written with firefighters and police. The place details replace a tender’s site visit. The plain-words description is like a research funder’s plain English summary. UMI is the Universal Manipulation Interface (Stanford, Columbia and Toyota Research Institute, 2024).</p>
           <p>Comments were translated into English and usernames removed. Key phrases were found with KeyBERT and Sentence-BERT, and every comment was then coded by hand. <a href="https://github.com/da-dawit/hire-a-robot">Code on GitHub</a>.</p>
         </section>
-      </div><aside class="side"><div class="card"><h2 class="font-sans-lg">Avatar volunteers</h2><p>Our second prototype. Robots in public places fail when something unexpected happens. Volunteers at home take over when a robot gets stuck.</p><a class="usa-button usa-button--outline" href="https://da-dawit.github.io/avatar-volunteers/">Open Avatar volunteers</a></div></aside></div></div>`;
+      </div><aside class="side"><div class="card"><h2 class="font-sans-lg">Volunteer</h2><p>Robots fail when something unexpected happens. Local volunteers take over on site, or record tasks at home so robots can learn.</p><a class="usa-button usa-button--outline" href="#/volunteer">Volunteer</a></div></aside></div></div>`;
   };
 
   // ---------- router ----------
@@ -861,10 +935,12 @@
       if (h[2] === 'apply') V.apply(h[1]);
       else if (h[2] === 'review' && h[4] === 'not-selected') V.notSelected(h[1], h[3]);
       else if (h[2] === 'review' && h[4] === 'select') V.select(h[1], h[3]);
+      else if (h[2] === 'review' && h[3]) V.application(h[1], h[3]);
       else if (h[2] === 'review' || h[2] === 'compare') V.review(h[1]);
       else V.job(h[1]);
     } else if (h[0] === 'apply') { location.replace(h[1] ? `#/jobs/${enc(h[1])}/apply` : '#/'); return; }
     else if (h[0] === 'board') { location.replace('#/applications'); return; }
+    else if (h[0] === 'volunteer') { nav = 'volunteer'; if (h[1]) V.volSignup(h[1]); else V.volunteer(); }
     else if (['post', 'applications', 'makers', 'about'].includes(h[0])) { nav = h[0]; V[h[0]](); }
     else notFound();
     $$('.top-nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === nav));

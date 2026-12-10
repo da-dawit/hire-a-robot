@@ -7,71 +7,71 @@ window.HAR = {
   // The demo's robot-maker account (an example, not a real company).
   me: 'Sample Robotics',
 
-  // What a job can require. Residents describe each one in everyday words (ask); the site turns
-  // the answer into a fixed test with a number, which every applicant must answer (q, unit).
-  // more: true means a higher number is better. note: what robot makers often say instead.
+  // Conditions a job can have. Residents answer in everyday words (ask); each answer becomes a
+  // fixed test with a number (levels, target, unit). Applicants answer q. more: higher is better.
+  // note: what robot makers often say instead.
   caps: {
-    rain: {label: 'Works in rain', desc: 'Keeps working outdoors in heavy rain.', unit: 'minutes', more: true,
-      ask: 'How heavy does the rain get there?', q: 'How long did it keep working in rain like this?',
+    rain: {label: 'Rain', desc: 'Outdoors in heavy rain.', unit: 'minutes', more: true,
+      ask: 'How heavy does the rain get there?', q: 'How long did it keep working in this rain?',
       levels: {
-        light: {plain: 'Light rain or drizzle', test: 'Keeps working through 30 minutes of light rain (about 2 mm an hour).', target: 30},
-        heavy: {plain: 'Heavy rain, like a summer afternoon storm', test: 'Keeps working through 60 minutes of heavy rain (about 10 mm an hour).', target: 60},
-        storm: {plain: 'Rainstorms that last for hours', test: 'Keeps working through 3 hours of rainstorm (30 mm an hour or more).', target: 180}},
-      note: 'Robot makers often give an IP rating for water, such as IPX4 (splashes) or IPX5 (water jets). A rating alone does not show that it keeps working for an hour in real rain.'},
-    night: {label: 'Works at night', desc: 'Works in the dark, with only street lighting.', unit: 'lux', more: false,
-      ask: 'How dark is it there when the work happens?', q: 'What is the darkest light it worked in?',
+        light: {plain: 'Light rain or drizzle', test: '30 minutes of light rain (2 mm an hour).', target: 30},
+        heavy: {plain: 'Heavy rain, like a summer storm', test: '60 minutes of heavy rain (10 mm an hour).', target: 60},
+        storm: {plain: 'Rainstorms that last for hours', test: '3 hours of rainstorm (30 mm an hour).', target: 180}},
+      note: 'Makers often quote an IP rating, such as IPX5. That alone does not prove an hour in real rain.'},
+    night: {label: 'Darkness', desc: 'Only street lights, or less.', unit: 'lux', more: false,
+      ask: 'How dark is it when the work happens?', q: 'What is the darkest light it worked in?',
       levels: {
-        lit: {plain: 'Lit by street lights', test: 'Works under street lighting (about 10 lux).', target: 10},
-        dim: {plain: 'Only a few dim lights', test: 'Works in dim light (about 1 lux, like a back lane at night).', target: 1},
-        dark: {plain: 'No lights at all', test: 'Works with no lighting, using only its own lights (under 0.1 lux).', target: 0.1}},
-      note: 'Light is measured in lux. A street with lights is about 10 lux, and a full moon gives less than 1 lux. Makers may also say “low-light camera” or “night vision”.'},
-    surprise: {label: 'Handles the unexpected', desc: 'Copes with accidents, broken equipment and questions nobody planned for.', unit: 'out of 10', more: true, kind: 'list',
+        lit: {plain: 'Lit by street lights', test: 'Street lighting (10 lux).', target: 10},
+        dim: {plain: 'Only a few dim lights', test: 'Dim light (1 lux).', target: 1},
+        dark: {plain: 'No lights at all', test: 'No lighting (under 0.1 lux).', target: 0.1}},
+      note: 'Light is measured in lux. A lit street is about 10 lux; a full moon is under 1.'},
+    surprise: {label: 'Unplanned situations', desc: 'Accidents, breakdowns, odd questions.', unit: 'out of 10', more: true, kind: 'list',
       ask: 'What unexpected things happen there?', hint: 'One per line. For example: the traffic lights stop working.',
-      q: 'In your tests, out of 10 situations nobody planned for, how many did it handle without a person taking over?',
-      test: 'Residents act out the situations they listed, during the trial shift. It must handle at least 8 in 10 without a person taking over.', target: 8,
-      note: 'Makers may call these “edge cases” or “corner cases”. Ask whether they were tested outside a showroom, and whether a person stepped in.'},
-    crowds: {label: 'Copes with crowds', desc: 'Keeps working when people are pressed close around it.', unit: 'people per square metre', more: true,
-      ask: 'How crowded does it get at the busiest time?', q: 'What is the most crowded place it kept working in?',
+      q: 'Out of 10 unplanned situations in your tests, how many did it handle without help?',
+      test: 'Handles 8 in 10 of the listed situations without help.', target: 8,
+      note: 'Makers may call these “edge cases”. Ask if they were tested outside a showroom.'},
+    crowds: {label: 'Crowds', desc: 'People pressed close around it.', unit: 'people per m²', more: true,
+      ask: 'How crowded does it get?', q: 'What is the most crowded place it kept working in?',
       levels: {
-        busy: {plain: 'Busy, like a shopping street', test: 'Keeps working on a busy pavement (about 1 person per square metre).', target: 1},
-        squeeze: {plain: 'People have to squeeze past it', test: 'Keeps working while people squeeze past it (about 2 people per square metre).', target: 2},
-        packed: {plain: 'Packed, like a metro platform at rush hour', test: 'Keeps working on a packed platform (about 4 people per square metre).', target: 4}},
-      note: 'Makers may say “dynamic obstacle avoidance” or “pedestrian detection”. A robot that stops every time someone comes close may be safe, but it will not get the job done in a crowd.'},
-    talk: {label: 'Answers questions', desc: 'Understands everyday questions, including from older people, and answers them.', unit: '%', more: true,
-      ask: 'What kind of questions do people ask?', q: 'In tests with real visitors, what share of questions did it answer correctly?',
+        busy: {plain: 'Busy, like a shopping street', test: '1 person per square metre.', target: 1},
+        squeeze: {plain: 'People squeeze past it', test: '2 people per square metre.', target: 2},
+        packed: {plain: 'Packed, like a metro platform at rush hour', test: '4 people per square metre.', target: 4}},
+      note: 'A robot that stops whenever someone is close may be safe, but it won’t get the job done in a crowd.'},
+    talk: {label: 'Questions', desc: 'Everyday questions, including from older people.', unit: '%', more: true,
+      ask: 'What do people ask?', q: 'With real visitors, what share of questions did it answer correctly?',
       levels: {
-        simple: {plain: 'Simple questions, such as where the toilet is', test: 'Answers 9 in 10 simple questions (directions, opening times) correctly, in a noisy place.', target: 90},
-        forms: {plain: 'Questions about documents and forms', test: 'Answers 9 in 10 questions about documents and forms correctly, or fetches a person who can.', target: 90},
-        older: {plain: 'Questions from older people, in Mandarin or Cantonese', test: 'Answers 9 in 10 everyday questions from older people, asked in Mandarin or Cantonese.', target: 90}},
-      note: 'Makers may give a “speech recognition accuracy” or say it uses a “large language model”. Accuracy in a quiet lab is usually much higher than in a noisy hall with older speakers.'},
-    fragile: {label: 'Handles fragile things', desc: 'Picks up and puts down plates and glasses without breaking them.', unit: 'per 1,000', more: false,
-      ask: 'What does it have to handle?', q: 'In your tests, how many items did it drop or break, per 1,000?',
+        simple: {plain: 'Simple questions, such as where the toilet is', test: '9 in 10 simple questions answered, in a noisy place.', target: 90},
+        forms: {plain: 'Questions about documents and forms', test: '9 in 10 questions on forms answered, or passed to staff.', target: 90},
+        older: {plain: 'Questions from older people, in Mandarin or Cantonese', test: '9 in 10 questions from older people answered, in Mandarin or Cantonese.', target: 90}},
+      note: 'Lab speech accuracy is usually far higher than in a noisy hall with older speakers.'},
+    fragile: {label: 'Fragile items', desc: 'Plates and glasses, without breaking them.', unit: 'per 1,000', more: false,
+      ask: 'What does it have to handle?', q: 'How many items did it drop or break, per 1,000?',
       levels: {
-        light: {plain: 'Plastic and paper things', test: 'Drops or breaks fewer than 5 in 1,000 items.', target: 5},
-        plates: {plain: 'Plates, bowls and glasses', test: 'Drops or breaks no more than 2 in 1,000 plates, bowls and glasses.', target: 2}},
-      note: 'Makers may give a “grasp success rate” or talk about a “dexterous hand”. Ask how many real plates it handled, not how many test objects in a lab.'},
-    pace: {label: 'Keeps up at busy times', desc: 'Works as fast as the busiest hour needs.', more: true, kind: 'rate',
+        light: {plain: 'Plastic and paper things', test: 'Under 5 drops per 1,000 items.', target: 5},
+        plates: {plain: 'Plates, bowls and glasses', test: 'At most 2 breakages per 1,000 plates and glasses.', target: 2}},
+      note: 'Makers may quote a “grasp success rate” from a lab. Ask how many real plates it handled.'},
+    pace: {label: 'Busy hours', desc: 'As fast as the busiest hour needs.', more: true, kind: 'rate',
       ask: 'At the busiest hour, how many does it need to handle?', hint: 'A number, and what it is. For example: 400 plates and bowls.',
-      test: 'Keeps up with {n} {what} an hour at the busiest time.',
+      test: '{n} {what} an hour at the busiest time.',
       q: 'What is the most it handled in one hour?',
-      note: 'Makers may give a “cycle time” (seconds for one item). Ask for a full hour at a real rush, not the fastest single item.'},
-    stairs: {label: 'Climbs stairs and kerbs', desc: 'Goes up and down stairs and kerbs.', unit: 'steps', more: true, kind: 'num',
-      ask: 'About how many steps does it need to climb?', hint: 'Count them if you can. One floor of a walk-up building is usually 16 to 18 steps.',
-      plainT: 'About {n} steps', test: 'Goes up {n} steps and back down again, without help.',
+      note: 'Makers may quote a “cycle time” for one item. Ask for a full hour at a real rush.'},
+    stairs: {label: 'Stairs', desc: 'Up and down stairs and kerbs.', unit: 'steps', more: true, kind: 'num',
+      ask: 'About how many steps?', hint: 'Count them if you can. One floor of a walk-up building is usually 16 to 18 steps.',
+      plainT: 'About {n} steps', test: '{n} steps up and back down, without help.',
       q: 'What is the most steps it climbed in one go, up and back down, without help?',
-      note: 'Makers may give a “maximum step height” or a “slope in degrees”. Climbing one step in a showroom is not the same as six floors of worn concrete stairs.'},
-    steady: {label: 'Can steady a person', desc: 'Can hold someone up if they stumble.', unit: 'kg', more: true,
-      ask: 'How much help does the person need?', q: 'What is the most weight it stayed upright under when someone leaned or fell against it?',
+      note: 'One step in a showroom is not six floors of worn concrete stairs.'},
+    steady: {label: 'Steadying a person', desc: 'Holding someone up if they stumble.', unit: 'kg', more: true,
+      ask: 'How much help does the person need?', q: 'What is the most weight it stayed upright under when someone leaned or fell on it?',
       levels: {
-        arm: {plain: 'Someone to hold on to', test: 'Stays steady when a person leans on it with 20 kg of their weight.', target: 20},
-        stumble: {plain: 'Someone to catch them if they stumble', test: 'Stays upright when a 60 kg person stumbles against it.', target: 60}},
-      note: 'Makers may give a “payload”, the weight it can carry. Carrying a box is not the same as staying upright when a person falls against it.'},
-    corners: {label: 'Reaches every corner', desc: 'Gets into gutters, corners and under benches.', unit: '%', more: true,
-      ask: 'What is the hardest part to reach?', q: 'What share of a real street did it clean, including the corners?',
+        arm: {plain: 'Someone to hold on to', test: 'Stays steady with 20 kg leaning on it.', target: 20},
+        stumble: {plain: 'Someone to catch them if they stumble', test: 'Stays upright when a 60 kg person stumbles into it.', target: 60}},
+      note: 'Makers may quote a “payload”. Carrying a box is not catching a person.'},
+    corners: {label: 'Corners', desc: 'Gutters, corners and under benches.', unit: '%', more: true,
+      ask: 'What is the hardest part to reach?', q: 'What share of a real street did it clean, corners included?',
       levels: {
-        gutters: {plain: 'Gutters and kerb edges', test: 'Cleans at least 95% of the street, including gutters and kerb edges.', target: 95},
-        under: {plain: 'Under benches and between parked bikes', test: 'Cleans at least 95% of the area, including under benches and between bikes (gaps of 30 cm).', target: 95}},
-      note: 'Makers may give a “coverage rate” from a map. Ask whether it includes the gutters and corners of a real street.'}
+        gutters: {plain: 'Gutters and kerb edges', test: '95% of the street cleaned, gutters included.', target: 95},
+        under: {plain: 'Under benches and between parked bikes', test: '95% cleaned, under benches and between bikes included.', target: 95}},
+      note: 'A “coverage rate” from a map may leave out gutters and corners.'}
   },
 
   // Technical words that must be explained in plain words in an application.
@@ -192,12 +192,12 @@ window.HAR = {
           about: 'A volunteer from the neighbourhood comes to the door and walks with them.',
           res: {stairs: {v: 102, where: 'job'}, steady: {v: 60, show: 'Holds their arm on every step', where: 'job'}, talk: {v: 95, where: 'job'}},
           pitch: 'Steadies them on the stairs and chats on the way.', limit: 'Only free at set times.'},
-        {id: 'walk-a', name: 'Wheeled robot + avatar volunteer', kind: 'robot', rate: {stairs: 'no', steady: 'no', talk: 'yes'}, person: 'A volunteer, from home', charge: 'All day', cost: 'Medium', avatar: true,
-          about: 'A robot on wheels that rolls beside the resident. A volunteer at home sees through its camera and talks through its speaker.',
+        {id: 'walk-a', name: 'Wheeled robot + volunteer', kind: 'robot', rate: {stairs: 'no', steady: 'no', talk: 'yes'}, person: 'A volunteer nearby', charge: 'All day', cost: 'Medium', volunteer: true,
+          about: 'A robot on wheels that rolls beside the resident. A local volunteer walks a few steps behind and takes over with a hand controller when it gets stuck.',
           res: {stairs: {v: 0, show: 'Cannot climb steps', where: 'site', file: 'spec'}, steady: {v: 0, show: 'Cannot hold a person up', where: 'site'}, talk: {v: 92, where: 'site', file: 'video', at: '1:30'}},
-          video: {len: '3 min 10 s', where: 'site', control: 'remote', speed: 'real'},
+          video: {len: '3 min 10 s', where: 'site', control: 'partly', speed: 'real'},
           docs: [{key: 'spec', label: 'Specification sheet', href: 'assets/examples/walk-a-spec.pdf'}],
-          pitch: 'A volunteer at home sees through its camera, guides the way and calls for help.', limit: 'Can’t hold someone up or climb stairs.'}]},
+          pitch: 'Talks on the way and calls for help; the volunteer takes over when needed.', limit: 'Can’t hold someone up or climb stairs.'}]},
     {id: 'hall', ref: 'HR-0103', opens: '2026-11-20', closes: '2026-12-18', duties: ['Greet visitors and send them to the right counter.', 'Answer common questions about documents and forms.', 'Find a member of staff when a question is unusual.'], cat: 'questions', title: 'Answer questions at the service hall', area: 'Futian', place: 'District service hall, Futian',
       when: 'Opening hours, weekdays', needs: ['talk', 'surprise', 'crowds'], success: 'Visitors find the right counter first time, without queuing twice.', helps: 'Visitors, especially older people', ev: 'i06',
       lv: {talk: 'forms', surprise: ['A visitor has the wrong documents', 'A visitor speaks only Cantonese', 'A visitor is upset or angry', 'The queue-number machine breaks', 'A question nobody has asked before'], crowds: 'busy'},
@@ -284,9 +284,19 @@ window.HAR = {
           res: {night: {v: 0.1, where: 'job'}, rain: {v: 9999, show: 'Any weather', where: 'job'}, surprise: {v: 0, where: 'job'}},
           pitch: 'Slows cars down, 24 hours a day.', limit: 'Can’t stop or test anyone.'}]}
   ],
+  // Volunteer tasks, both local. standby: stand by a robot on its trial shift and take over with a
+  // hand controller when it gets stuck. home: record an everyday task at home with a hand-held UMI
+  // gripper (delivered and collected). Progress figures are examples.
+  tasks: [
+    {id: 'plates', job: 'dishes', role: 'home', title: 'Stack wet plates and bowls', what: 'Pick up a wet plate or bowl and stack it on a rack.', goal: 300, done: 182},
+    {id: 'corner', job: 'sweep', role: 'home', title: 'Sweep a corner into a dustpan', what: 'Sweep dust out of a corner and into a dustpan.', goal: 200, done: 64},
+    {id: 'door', job: 'walk', role: 'home', title: 'Open a heavy door and hold it', what: 'Open a stairwell or front door and hold it while someone walks through.', goal: 150, done: 21},
+    {id: 'guide-bot', job: 'guide', role: 'standby', robot: 'guide-r', title: 'Stand by the guide robot', what: 'Walk a few metres behind the guide robot. When it gets stuck in a crowd, take over and steer it.', when: 'Weekdays, 7 to 10 a.m. or 5 to 8 p.m.', goal: 20, done: 7},
+    {id: 'sweep-bot', job: 'sweep', role: 'standby', robot: 'sweep-r', title: 'Stand by the sweeping robot', what: 'Stay near the sweeping robot. When it misses a corner or stops, take over.', when: 'Every morning, 5 to 7 a.m.', goal: 10, done: 2}
+  ],
   // Example starting state, so the demo isn't empty. "Reset demo" returns to this.
   seed: {
-    stages: {'junction-r': 'trial', 'junction-m': 'trial', 'hall-r': 'declined', 'hall-m': 'trial', 'hall-p': 'trial', 'dishes-m': 'hired', 'dishes-r': 'declined', 'dishes-p': 'declined'},
+    stages: {'junction-r': 'trial', 'junction-m': 'trial', 'guide-r': 'trial', 'sweep-r': 'trial', 'hall-r': 'declined', 'hall-m': 'trial', 'hall-p': 'trial', 'dishes-m': 'hired', 'dishes-r': 'declined', 'dishes-p': 'declined'},
     trials: {'junction-r': true, 'junction-m': true, 'dishes-m': true, 'dishes-p': true},
     declines: {
       'hall-r': {reasons: ['unexpected', 'simpler'], note: 'Older visitors gave up after the second question.', at: '2026-12-04'},

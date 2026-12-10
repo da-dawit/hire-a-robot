@@ -267,3 +267,28 @@ p { max-width: 68ch; }
 .facts { font-size: 0.875rem; line-height: 1.45; }
 .res-m { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; padding: 0.5rem 0; border-top: 1px solid var(--line); font-size: 0.9375rem; }
 .res-m:first-of-type { border-top: 0; }
+
+/* ---------- shortlist, single application, volunteer ---------- */
+.sub { display: block; font-weight: 400; font-size: 0.875rem; color: var(--muted); margin-top: 0.15rem; }
+.shortlist th[scope="row"] a { font-size: 1.125rem; font-weight: 700; }
+.shortlist td, .shortlist th { padding-top: 0.9rem; padding-bottom: 0.9rem; }
+.shortlist .usa-button { margin: 0; white-space: nowrap; }
+.results th[scope="row"] { width: 38%; }
+.results td > div { margin-top: 0.15rem; }
+.conds th[scope="row"] { width: 22%; }
+.conds .usa-list { margin: 0; padding-left: 1.1rem; }
+.tests-dl { margin: 0; }
+.tests-dl dt { font-weight: 700; font-size: 0.9375rem; margin-top: 0.75rem; }
+.tests-dl dt:first-child { margin-top: 0; }
+.tests-dl dd { margin: 0.1rem 0 0; font-size: 0.9375rem; }
+.decide .acts { flex-direction: column; align-items: stretch; }
+.decide .acts .usa-button--unstyled { align-self: flex-start; }
+.pager { display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.9375rem; }
+.role { height: calc(100% - 1rem); }
+.role p { margin-top: 0; }
+.vol-list li { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.vol-list li:last-child { border-bottom: 0; }
+@media (max-width: 480px) {
+  .usa-table--stacked th[scope="row"], .usa-table--stacked td { width: auto !important; }
+  .shortlist td:empty { display: none; }
+}
